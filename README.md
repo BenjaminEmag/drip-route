@@ -7,6 +7,17 @@ makeup from **your own copy of the game**, save looks, compare them side by side
 copy on a setup screen that runs [gta6-extractor](https://github.com/BenjaminEmag/gta6-extractor) for you, and the site
 shows them on your computer.
 
+<p align="center"><img src="docs/jason-and-lucia.jpg" width="640" alt="Jason in a palm shirt and cream pants next to Lucia in a coral top and cargo pants, at sunset"></p>
+
+| | |
+| :---: | :---: |
+| ![The site in light mode: Jason with the shelf of tops](docs/light.jpg) | ![The site in dark mode: Lucia with the shelf of jackets](docs/dark.jpg) |
+
+![Lucia with a platinum and pink lob, and the shelf of hairstyles](docs/hair.jpg)
+
+*Screenshots at full picture detail, with some extra skin and hair detail that setup does not make, so yours can look a
+little plainer.*
+
 ## What you need
 
 - Windows 10 or 11 and your own installed copy of GTA VI
