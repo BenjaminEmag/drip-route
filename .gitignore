@@ -1,0 +1,10 @@
+# never commit anything taken from the game
+gta6-export*/
+clothes-export*/
+*.glb
+*.gltf
+*.rpf
+*.dds
+node_modules/
+drip-route.json
+gta6-extract.exe

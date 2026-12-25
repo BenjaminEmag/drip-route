@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Set up Drip Route</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<script>try{const d=localStorage.getItem('drip-dark');if(d?d==='1':matchMedia('(prefers-color-scheme:dark)').matches)document.documentElement.dataset.dark=''}catch(e){}</script>
+<style>
+@font-face{font-family:Bricolage;font-weight:200 800;font-display:swap;src:url(fonts/bricolage-grotesque-latin-opsz-normal.woff2)}
+:root{color-scheme:light;--surface:#f3f5f3;--raised:#e4e8e5;--line:#cbd1cd;--ink:#141a1b;--soft:#535e5d;--accent:#cb0f56}
+:root[data-dark]{color-scheme:dark;--surface:#14191a;--raised:#212829;--line:#353e3f;--ink:#edf1ee;--soft:#a0abaa;--accent:#ff5687}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--surface);color:var(--ink);font:16px/1.45 Bricolage,"Segoe UI",system-ui,sans-serif}
+main{width:min(680px,100%);margin:auto;padding:32px 20px 48px}
+h1,h2,p{margin:0}h1{font-size:34px;line-height:1.05;letter-spacing:-.02em;margin-bottom:8px}h2{font-size:22px;margin-bottom:6px}
+section{padding:22px 0;border-bottom:1px solid var(--line)}.soft{color:var(--soft)}
+.row{display:flex;gap:8px;margin-top:10px}.row input{flex:1}
+input[type=text]{min-height:44px;border:1px solid var(--soft);border-radius:6px;background:var(--surface);color:inherit;font:inherit;padding:6px 10px}
+button,.go{min-height:44px;border:1px solid var(--soft);border-radius:6px;background:none;color:inherit;font:inherit;padding:6px 16px;cursor:pointer;text-decoration:none;display:inline-grid;place-items:center;white-space:nowrap}button:hover{background:var(--raised)}button:disabled{opacity:.4;cursor:default}
+.main{background:var(--ink);border-color:var(--ink);color:var(--surface);font-weight:600}.main:hover{background:var(--soft)}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.msg{margin-top:8px;min-height:1.45em}.bad{color:var(--accent);font-weight:600}
+label{display:flex;gap:10px;align-items:center;min-height:40px}label input{width:20px;height:20px;accent-color:var(--ink);margin:0;flex:none}
+fieldset{border:0;padding:0;margin:14px 0 0}legend{padding:0;font-weight:600}
+progress{width:100%;height:10px;accent-color:var(--accent);margin:14px 0 8px}
+#now{overflow-wrap:anywhere}details{margin-top:14px}summary{cursor:pointer;min-height:32px}pre{max-height:220px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;background:var(--raised);padding:10px;border-radius:6px;margin:6px 0 0}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+@media(max-width:520px){.row{flex-wrap:wrap}.row input{flex-basis:100%}}
+</style></head><body><main>
+<h1>Set up Drip Route</h1><p class="soft">The clothes come out of your own copy of the game. The game is only read, and nothing leaves this computer.</p>
+<div id="form">
+<section><h2>Your game</h2><p class="soft">Pick the folder it is installed in. Any drive is fine.</p>
+<div class="row"><input type="text" id="game" aria-label="Game folder" aria-describedby="gmsg" spellcheck="false" placeholder="The folder that holds packs.rpf"><button id="gpick">Choose folder</button></div><p class="msg" id="gmsg" role="status"></p></section>
+<section><h2>What to take</h2>
+<label><input type="checkbox" name="what" value="clothes" checked>Clothes, shoes and jewelry</label><label><input type="checkbox" name="what" value="hair" checked>Hair and beards</label><label><input type="checkbox" name="what" value="designs" checked>Tattoos and makeup</label>
+<fieldset><legend>Picture detail</legend><label><input type="radio" name="size" value="512">Low: smallest and quickest to load</label><label><input type="radio" name="size" value="1024" checked>Normal</label><label><input type="radio" name="size" value="2048">High</label><label><input type="radio" name="size" value="0">Full: as in the game, needs the most space</label></fieldset></section>
+<section><h2>Where to save</h2><p class="soft">Needs a few GB for low detail, up to tens of GB for full.</p>
+<div class="row"><input type="text" id="out" aria-label="Folder to save in" aria-describedby="omsg" spellcheck="false"><button id="opick">Choose folder</button></div><p class="msg" id="omsg" role="status"></p></section>
+<p class="msg soft" id="tool" hidden>Starting also downloads the free gta6-extractor from its GitHub page.</p>
+<div class="acts"><button class="main" id="start">Extract everything</button><button id="have">Use clothes I already have</button></div><p class="msg bad" id="err" role="alert"></p></div>
+<section id="run" hidden><h2 id="head" tabindex="-1"></h2><p class="soft" id="hint"></p><progress id="bar" max="1"></progress><p id="now"></p><p class="soft" id="time"></p>
+<div class="acts"><button id="stop">Stop</button><a class="go main" id="open" href="./">Open Drip Route</a><button id="again">Back to setup</button></div><details><summary>Details</summary><pre id="log"></pre></details></section>
+</main><script>
+const $=i=>document.getElementById(i),ask=async(n,o={})=>{let a;try{a=await fetch('setup/'+n,{method:'POST',headers:{'x-drip-route':'1','content-type':'application/json'},body:JSON.stringify(o)})}catch{throw Error('Drip Route is not running. Start it again, then reload this page.')}const j=await a.json().catch(()=>({error:'Setup only works on the computer Drip Route runs on.'}));if(!a.ok)throw Error(j.error);return j};
+const msg=(i,t,bad)=>{$(i).textContent=t;$(i).className='msg'+(bad?' bad':' soft')},room=n=>n==null?'':`${n} GB free on this drive.`;
+let good='',was=null,back=false;
+const setGame=async p=>{good='';if(!p.trim())return msg('gmsg','');msg('gmsg','Checking…');try{const g=(await ask('game',{path:p})).game;good=$('game').value=g;msg('gmsg','Game found.')}catch(e){msg('gmsg',e.message,1)}};
+const setOut=async p=>{try{const o=await ask('out',{path:p});$('out').value=o.out;msg('omsg',room(o.room));return true}catch(e){msg('omsg',e.message,1)}};
+const pick=async(m,then)=>{msg(m,'Choose a folder in the window that opened.');try{const p=(await ask('pick')).path;msg(m,'');if(p)await then(p)}catch(e){msg(m,e.message,1)}};
+$('gpick').onclick=()=>pick('gmsg',setGame);$('opick').onclick=()=>pick('omsg',setOut);$('game').onchange=e=>setGame(e.target.value);$('out').onchange=e=>setOut(e.target.value);
+$('have').onclick=()=>pick('err',async p=>{await ask('use',{path:p});location.href='./'});
+$('start').onclick=async()=>{const b=$('start');b.disabled=true;$('err').className='msg bad';$('err').textContent='';try{if(!good||good!==$('game').value)await setGame($('game').value);if(!good)throw Error('Choose the game folder first.');if(!await setOut($('out').value))throw Error('Choose where to save first.');back=false;
+ await ask('start',{game:good,out:$('out').value,what:[...document.querySelectorAll('[name=what]:checked')].map(x=>x.value),size:+document.querySelector('[name=size]:checked').value});await tick();$('head').focus()}catch(e){$('err').textContent=e.message}b.disabled=false};
+$('stop').onclick=async()=>{await ask('stop').catch(()=>{});tick()};$('again').onclick=()=>{back=true;$('run').hidden=true;$('form').hidden=false};
+const span=ms=>{const m=Math.floor(ms/6e4);return m<1?'Under a minute':m<60?`${m} min`:`${Math.floor(m/60)} h ${m%60} min`};
+const show=j=>{if(!j||back)return;$('form').hidden=true;$('run').hidden=false;const s=j.on?'on':j.done?'done':j.stopped?'stopped':'bad';
+ if(s!==was){was=s;$('head').textContent={on:'Taking the clothes out',done:'Your clothes are ready',stopped:'Stopped',bad:'That did not work'}[s];$('hint').textContent={on:'This can take hours the first time. Keep the black Drip Route window open and the computer awake; this page can be closed.',done:j.some?'A few items could not be read. They are listed in failed.txt, in the folder you saved to.':'',stopped:'What is done is kept. Start again with the same folder to go on from here.',bad:''}[s];$('stop').hidden=s!=='on';$('open').hidden=s!=='done';$('again').hidden=s==='on'}
+ $('bar').hidden=s!=='on';if(j.part==null)$('bar').removeAttribute('value');else $('bar').value=j.part;$('now').textContent=s==='bad'?j.error:s==='on'?j.now:'';$('time').textContent=span(j.ms)+(s==='on'?' so far. The bar shows the current step.':'');$('log').textContent=j.log.join('\n')};
+const tick=async()=>{const s=await ask('state');show(s.job);return s};
+(async()=>{try{const s=await tick();$('out').value=s.out;msg('omsg',room(s.room));$('tool').hidden=s.tool;if(s.game)await setGame(s.game)}catch(e){$('err').textContent=e.message}setInterval(()=>tick().catch(()=>{}),2000)})();
+</script></body></html>

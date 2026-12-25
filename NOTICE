@@ -1,0 +1,45 @@
+Drip Route
+Copyright (C) 2026 BenjaminEmag and the contributors of the works below.
+
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public
+License as published by the Free Software Foundation, version 3 only. It is distributed WITHOUT ANY WARRANTY; see
+LICENSE for details.
+
+Based on works under GPL-3.0:
+  SixNG, by its contributors, https://github.com/holdmysocks/SixNG
+    website/src/look.js and the light in website/src/viewer.js follow the shading rules of SixNG's viewer, rewritten in
+    three.js's node language (December 2026).
+  OpenVI, by Théo BIET and contributors, https://github.com/TheoBIET/OpenVI
+    website/src/viewer.js reads the kind of files its exporter writes.
+
+Not under the GPL:
+  website/catalog.js
+    Clothes: from GTA Wiki, by its contributors, https://gta.wiki/w/Clothing_in_GTA_VI
+    CC BY-NC-SA 3.0, https://creativecommons.org/licenses/by-nc-sa/3.0/ Changed: turned into a table, with a shape and a
+    color value for each item. A separate data file; the program works without it.
+    Hair, makeup and tattoos: facts found through the guides of AllThings.How, https://allthings.how
+  website/data/catalog.json, and the outfits in website/index.html
+    Facts about items: names, prices, shops and places. The names belong to the game's owner. Gathered from:
+      gta6-runtime-hashes, https://github.com/shyncf-source/gta6-runtime-hashes (shared for modding research)
+      GTA Wiki (see above), AllThings.How, MeowDB, Dexerto, Game8, GTA 6 Guides, GTA6Gang and the other guides listed at
+      the bottom of the site
+  website/fonts: Bricolage Grotesque and JetBrains Mono, SIL Open Font License 1.1, see website/fonts/OFL.txt
+
+Included in website/viewer.js:
+  three.js 0.188.0, https://threejs.org, MIT License
+    Copyright (c) 2010-2026 three.js authors
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+    documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
+    rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to
+    permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in all copies or substantial portions of the
+    Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+    WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS
+    OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+    OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+Not affiliated with, endorsed or sponsored by Rockstar Games or Take-Two Interactive.

@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Drip Route outfit builder</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%22-14%200%20148%20148%22%3E%3Cpath%20d%3D%22M22%2010Q33%2018%2044%2012Q52%207%2060%205Q68%207%2076%2012Q87%2018%2098%2010L112%2026Q104%2040%20110%2057Q117%2084%2096%20101Q82%20111%2070%20118Q66%20121%2066%20128V137a6%206%200%200%201-12%200V128Q54%20121%2050%20118Q38%20111%2024%20101Q3%2084%2010%2057Q16%2040%208%2026Z%22%20fill%3D%22%23cf1a5b%22/%3E%3Cg%20transform%3D%22translate%2822.800%2017%29%20scale%283.100%29%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222.300%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M9.500%206.500a2.500%202.500%200%201%201%202.500%202.500v2.500L3%2018h18l-9-6.500%22/%3E%3C/g%3E%3C/svg%3E">
+<meta name="claude:search" content="An unofficial fan outfit planner for GTA 6. Pick Jason or Lucia, dress them in hats, tops, jackets, bottoms, shoes and jewelry, and get a shopping list grouped by area with stores and prices. A pool-blue dressing room with the 3D character on one side and a searchable closet on the other. Also known as an outfit creator, dress-up tool or wardrobe planner.">
+<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
+<script>try{const d=localStorage.getItem('drip-dark');if(d?d==='1':matchMedia('(prefers-color-scheme:dark)').matches)document.documentElement.dataset.dark=''}catch(e){}</script>
+<style>
+@font-face{font-family:Bricolage;font-weight:200 800;font-display:swap;src:url(fonts/bricolage-grotesque-latin-opsz-normal.woff2)}
+@font-face{font-family:"JetBrains Mono";font-weight:100 800;font-display:swap;src:url(fonts/jetbrains-mono-latin-wght-normal.woff2)}
+/* A fitting room and its till receipt. The people and the clothes bring the colour; the page stays out of the way.
+   Six colours. The accent means one thing: on the body, or about to be. Figures are set in mono, as on a receipt; words never are. */
+:root{color-scheme:light;--surface:#f3f5f3;--raised:#e4e8e5;--line:#cbd1cd;--ink:#141a1b;--soft:#535e5d;--accent:#cb0f56;
+--tile:color-mix(in srgb,var(--ink) 13%,var(--surface));--skin:#cfa186;
+--words:Bricolage,"Segoe UI",system-ui,sans-serif;--figures:"JetBrains Mono",Consolas,monospace;--hd:60px;--foot:60px;--strip:76px}
+:root[data-dark]{color-scheme:dark;--surface:#14191a;--raised:#212829;--line:#353e3f;--ink:#edf1ee;--soft:#a0abaa;--accent:#ff5687;--tile:color-mix(in srgb,var(--ink) 36%,var(--surface))}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-padding-top:calc(var(--hd) + 45px)}
+body{margin:0;background:var(--surface);color:var(--ink);font:16px/1.4 var(--words);overflow-x:clip}
+h1,h2,h3,p{margin:0}h1,h2,h3{line-height:1.05;font-weight:700}h2{font-size:32px;letter-spacing:-.02em;text-wrap:balance}h3{font-size:22px}
+.pr,.sum,.cost,#tot b{font-family:var(--figures);font-weight:600;font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit}
+button,summary{min-height:40px;border-radius:6px;cursor:pointer}
+button{border:1px solid var(--soft);background:none;padding:6px 14px}button:hover{background:var(--raised)}button:is(:disabled,[aria-disabled=true]){opacity:.4;pointer-events:none}
+.main{background:var(--ink);border-color:var(--ink);color:var(--surface);font-weight:600}.main:hover{background:var(--soft);border-color:var(--soft)}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+input,select{width:100%;min-height:40px;border:1px solid var(--soft);border-radius:6px;background:var(--surface);padding:6px 10px}
+input::placeholder{color:var(--soft);opacity:1}option{background:var(--surface);color:var(--ink)}
+select{appearance:none;padding-right:28px;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(-45deg,transparent 50%,currentColor 50%);background-size:5px 5px;background-position:right 14px center,right 9px center;background-repeat:no-repeat}
+input[type=checkbox]{width:20px;height:20px;min-height:0;flex:none;accent-color:var(--ink);margin:0}
+input[type=range]{min-height:28px;padding:0;border:0;background:none;accent-color:var(--ink)}input[type=color]{padding:4px}
+summary{list-style:none}summary::-webkit-details-marker{display:none}
+.note{color:var(--soft);font-size:14px}
+.ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.lnk,#fclear,#qclear{min-height:32px;padding:2px 0;border:0;font-size:14px;text-decoration:underline;text-underline-offset:3px}.lnk:hover,:is(#fclear,#qclear):hover{background:none;text-decoration-thickness:2px}
+
+/* top bar: who is being dressed; the rest is quiet */
+.bar1{position:sticky;top:0;z-index:20;height:var(--hd);display:flex;align-items:center;gap:4px;padding:0 16px 0 12px;background:var(--surface);border-bottom:1px solid var(--line)}
+.bar1 button,.bar1 summary{border:0}
+.bar1 h1{flex:none;margin-right:20px}.bar1 h1 button{display:flex;align-items:center;gap:10px;padding:0 4px;font-size:18px;font-weight:700}.bar1 h1 button:hover{background:none}.bar1 h1 svg{height:36px;width:29px;flex:none}
+#skip{position:absolute;left:12px;top:10px;z-index:2;background:var(--ink);color:var(--surface);font-weight:600}#skip:not(:focus){opacity:0;pointer-events:none}
+#who{display:flex;align-self:stretch;margin-right:auto}
+#who button{font-size:22px;font-weight:600;border-radius:0;padding:0 16px;color:var(--soft)}#who button:hover{background:none;color:var(--ink)}
+#who [aria-pressed=true]{color:var(--ink);box-shadow:inset 0 -3px var(--ink)}
+.bar1 .r{display:flex;align-items:center;gap:8px;padding:0 12px;font-size:15px;white-space:nowrap}#tot b{font-size:16px}
+
+/* the character, the kinds, the shelf: one screen tall */
+.app{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) clamp(650px,52vw,1100px);height:calc(100vh - var(--hd));height:calc(100dvh - var(--hd));min-height:440px}
+.stage{position:relative;grid-row:1/3;min-height:0;display:grid;grid-template:minmax(0,1fr) var(--foot)/var(--strip) minmax(0,1fr)}
+.view{position:relative;grid-area:1/2;overflow:hidden;background:#c9ced1 center/cover}
+#g3{position:absolute;inset:0}#g3 canvas{display:block;position:absolute;inset:0;touch-action:none;cursor:grab}#g3 canvas:active{cursor:grabbing}
+/* a ring to be seen on any picture: ink between two lines of the page's shade */
+#g3:focus-visible::after,.it :is(.pic,.lay):focus-visible::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;box-shadow:inset 0 0 0 2px var(--surface),inset 0 0 0 5px var(--ink),inset 0 0 0 7px var(--surface)}#g3:focus-visible{outline:0}
+.say{position:absolute;z-index:3;left:12px;top:12px;max-width:min(46ch,calc(100% - 24px));padding:8px 12px;border-radius:6px;background:var(--surface);font-size:14px}.say:empty{display:none}
+.busy::after{content:"";position:absolute;z-index:3;left:0;top:0;height:3px;width:100%;background:var(--accent)}
+#start{position:absolute;z-index:3;left:50%;bottom:20px;translate:-50% 0;width:min(340px,calc(100% - 24px));padding:20px;border-radius:10px;background:var(--surface);display:grid;gap:16px}#start h2{font-size:26px}
+#start{gap:10px}#start p{margin-bottom:6px}
+/* until the clothes are here: the page keeps its shape, with empty tiles on the shelf */
+.wait :is(#tot,#looksgo,.wear>*,.find,#count,.list,.two){visibility:hidden}.wait #slots .no:not([aria-pressed=true]){color:inherit}.blank .pic{cursor:default}
+/* what is worn: pictures down the side, names when opened */
+.wear{grid-area:1/1/3/2;min-height:0;position:relative;z-index:5;width:var(--strip);display:flex;flex-direction:column;background:var(--surface);border-right:1px solid var(--line)}
+.wear.open{grid-area:auto;width:290px;position:absolute;inset:0 auto var(--foot) 0;border-bottom:1px solid var(--line)}
+.wear button,.wear summary{border:0}
+#wopen{display:flex;align-items:center;justify-content:center;gap:4px;min-height:44px;padding:0 6px;font-size:14px;font-weight:600;white-space:nowrap;border-radius:0}#wopen .ic{width:14px;height:14px}.open #wopen .ic{rotate:180deg}
+#on{flex:1;overflow:hidden auto;scrollbar-width:none;padding:0 8px 18px;display:flex;flex-direction:column;gap:6px;mask-image:linear-gradient(#000 calc(100% - 18px),transparent)}
+#on span{position:relative;flex:none;display:flex;align-items:center;gap:4px}
+#on [data-show]{flex:1;display:flex;align-items:center;gap:12px;padding:0;min-height:60px;text-align:left;border-radius:0}
+#on .p{flex:0 0 60px;height:60px;background:var(--tile);display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;overflow:hidden}#on .p.skin{background:var(--skin)}
+#on .p img,#on .p svg{width:100%;height:100%;min-height:0;object-fit:contain}#on .p img{scale:1.15}#on .p img:not([src]){visibility:hidden}#on .p i{width:26px;height:26px;border-radius:50%}
+#on .ph{padding:9px;opacity:.3}#on .n{flex:1;display:none;font-size:14px;line-height:1.25}#on .n small{display:block;color:var(--soft)}.open #on .n{display:block}#on .k{display:none}
+#on [data-off]{position:absolute;right:0;top:0;width:24px;min-height:24px;padding:0;display:grid;place-items:center;background:var(--surface);border-radius:0;opacity:0}#on [data-off] .ic{width:14px;height:14px}
+#on span:hover [data-off],#on [data-off]:focus-visible,.open #on [data-off]{opacity:1}#on [data-off]:hover{background:var(--ink);color:var(--surface)}
+.open #on [data-off]{position:static;width:36px;min-height:40px;border-radius:6px;background:none}
+.acts{border-top:1px solid var(--line);padding:4px 0;display:grid}.open .acts{grid-template-columns:repeat(4,1fr)}.acts .pop{left:calc(100% + 8px);bottom:8px;width:270px}
+.tool,.acts>button,.acts summary,.tools>.menu>summary{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:4px 2px!important;min-height:50px;border:0;border-radius:0;font-size:13px;line-height:1.2;white-space:nowrap;color:var(--soft)}
+:is(.tool,.acts>button,.acts summary,.tools>.menu>summary):hover{color:var(--ink);background:none}
+.tools>[aria-pressed=true],.tools>[open]>summary,.acts [open]>summary{color:var(--ink);background:var(--raised)}
+.foot{grid-area:2/2;border-top:1px solid var(--line)}
+.tools{display:flex;justify-content:center;height:100%}.tools>*{flex:0 1 84px;display:flex}.tools>.menu>summary{width:100%}
+.pop{position:absolute;z-index:8;bottom:calc(var(--foot) + 8px);width:min(330px,calc(100% - var(--strip) - 16px));max-height:min(460px,60vh);overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);padding:16px;display:grid;gap:12px;box-shadow:0 8px 24px rgb(0 0 0/.16)}
+.pop .bar{display:flex;flex-wrap:wrap;gap:6px}.pop label{display:grid;gap:4px;font-size:14px}.pop label.ck{display:flex;gap:10px;align-items:center;min-height:32px}.cks{display:grid;grid-template-columns:auto auto;gap:0 12px}
+.pop button:not(.main,.sw *){border:1px solid var(--line);padding:6px 12px}.pop .bar [aria-pressed=true]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.pop details summary{min-height:36px;display:flex;align-items:center;text-decoration:underline;text-underline-offset:3px}
+/* pose, light and scene: a column down the side of the picture, which moves over, so you see the person change */
+@media(min-width:861px){.tools .pop{inset:0 0 var(--foot) auto;width:166px;max-height:none;padding:6px;gap:4px;align-content:start;border-width:0 0 0 1px;border-radius:0;box-shadow:none;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.stage:has(.tools>[open]) #g3{right:166px}.stage:has(.tools>[open]) .say{max-width:calc(100% - 190px)}.stage:has(#beside:not([hidden])) .tools .pop{bottom:calc(var(--foot) + 52px)}
+.tools .pop .bar{display:grid;gap:0}.tools #pp button{min-height:32px;padding:2px 8px;border:0;font-size:15px;text-align:left}
+.tools .pop select{width:auto;height:auto;margin:0 -8px;padding:0;border:0;background:none;font-size:15px;overflow:auto}.tools .pop option{padding:6px 8px;border-radius:6px;background:none;cursor:pointer}.tools .pop option:hover{background:var(--raised)}.tools .pop option:checked{background:linear-gradient(var(--ink),var(--ink));color:var(--surface);font-weight:600}
+.tools .pop label:not(.ck){padding:6px 8px 0;gap:6px;color:var(--soft)}.tools .pop select,.tools .pop .ck{color:var(--ink)}.tools .pop :is(.ck,summary){padding:0 8px;gap:8px}.tools .cks{grid-template-columns:1fr}.tools #pp [aria-pressed=true]{font-weight:600}.tools .pop .main{padding:6px 4px;font-size:15px}.tools .pop .sw{margin:0;padding:4px 2px}}
+@media(min-width:861px) and (max-width:1180px){.tools .pop{width:136px}.stage:has(.tools>[open]) #g3{right:136px}.tools #pp button,.tools .pop :is(select,.main){font-size:14px}}
+
+/* side by side: a strip under the two, with what the second one shows */
+.view:has(#beside:not([hidden])) #g3{bottom:52px}
+#beside{position:absolute;z-index:3;inset:auto 0 0;height:52px;display:flex;align-items:center;gap:8px;padding:0 4px 0 14px;background:var(--surface);border-top:1px solid var(--line);font-size:14px}
+#beside span{flex:none;margin-right:auto;color:var(--soft)}#beside select{flex:0 1 190px;text-overflow:ellipsis}#beside select+select{flex-basis:150px}#beside button{flex:none;width:44px;min-height:44px;padding:0;border:0;display:grid;place-items:center}
+
+/* the kinds, over the shelf like the drawers of a wardrobe: first the groups, then what the open group holds.
+   An underline is the open group, a filled name is what the shelf shows, a dot is worn */
+.rack{display:contents}
+#slots button{position:relative;display:flex;align-items:center;border:0;line-height:1;white-space:nowrap}
+#slots small,#slots .br,#slots [data-group]{display:none}#slots .no{color:var(--soft)}
+#slots i{position:absolute;width:6px;height:6px;border-radius:50%;background:var(--accent)}
+#slots [aria-pressed=true]{background:var(--ink);color:var(--surface);font-weight:600}
+@media(min-width:861px){
+#slots{--in:12px;display:flex;flex-wrap:wrap;align-items:center;padding:0 var(--in) 4px;border-left:1px solid var(--line)}
+#slots .br{display:block;flex:0 0 calc(100% + 2*var(--in));height:1px;margin:0 calc(-1*var(--in)) 6px;background:var(--line)}
+#slots button{min-height:36px;padding:0 10px 0 13px;font-size:16px}
+#slots [data-group]{display:flex;min-height:48px;margin-right:4px;border-radius:0;font-size:20px;font-weight:700;letter-spacing:-.01em;color:var(--soft)}#slots [data-group]:hover{background:none;color:var(--ink)}
+#slots [aria-expanded=true]{color:var(--ink);box-shadow:inset 0 -3px var(--ink)}
+#slots [data-sets]{margin-left:auto}#slots .kind:not(.in){display:none}#slots:not(:has(.in)) .br{display:none}#slots.all [aria-expanded=true]{color:var(--soft);box-shadow:none}#slots.all [aria-expanded=true]:hover{color:var(--ink)}
+#slots i{left:4px;top:calc(50% - 2px)}#slots [data-group] i{left:3px}
+#slots [aria-pressed=true] small{display:inline;margin-left:7px;font:500 13px/1 var(--figures)}#slots [aria-pressed=true] small:empty{display:none}}
+
+/* the shelf is the main thing on the page: a contact sheet, parted by hairlines */
+.shelf{display:flex;flex-direction:column;overflow:hidden;border-left:1px solid var(--line)}
+/* the open kind already names the shelf, so this line comes only with something to clear */
+.shelf>.top{order:1;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-bottom:1px solid var(--line)}.shelf>.scroller{order:2}.shelf h2,.top:has(>#fclear[hidden]):has(>#qclear[hidden]){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#count{font-size:15px;margin-right:auto}.top>button+button{margin-left:16px}
+.find{display:flex;align-items:center;gap:2px;padding:4px 12px 10px;border-bottom:1px solid var(--line)}
+.srch{flex:1 1 150px;min-width:130px;margin-right:6px;position:relative}.srch .ic{position:absolute;left:10px;top:10px;color:var(--soft);pointer-events:none}#q{padding-left:36px}#q:placeholder-shown::-webkit-search-cancel-button{display:none}
+.find select{flex:0 1 auto;width:auto;max-width:190px;min-width:64px;field-sizing:content;border-color:transparent;background-color:transparent;font-size:15px;padding:4px 24px 4px 8px;text-overflow:ellipsis}.find select:hover{background-color:var(--raised)}
+.find select.set{background-color:var(--ink);color:var(--surface)}
+.scroller{flex:1;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+#items{display:grid;grid-template-columns:repeat(auto-fill,minmax(172px,1fr));align-content:start;overflow:clip;margin-bottom:28px}
+.none{grid-column:1/-1;padding:40px 20px;display:grid;gap:16px;justify-items:start;font-size:17px}
+.it{position:relative;display:flex;flex-direction:column;gap:2px;padding:0 12px 16px;box-shadow:1px 0 var(--line),0 1px var(--line);content-visibility:auto;contain-intrinsic-size:auto 300px}
+.pic{position:relative;width:calc(100% + 24px);height:216px;margin:0 -12px 10px;padding:0;border:0;border-radius:0;background:var(--tile);display:grid;place-items:center;overflow:hidden}.pic:hover{background:var(--tile)}.pic:focus-visible{outline-offset:-4px}
+.pic img,.pic svg{width:100%;height:216px;object-fit:contain}.pic img{grid-area:1/1;scale:1.1}.pic img.near{object-fit:cover}.pic img.make{scale:1}.pic img:not([src]){visibility:hidden}.pic>i{width:64px;height:64px;border-radius:50%}
+.ph{display:none;opacity:.16;padding:26px}img:not([src])+.ph{display:block;grid-area:1/1}
+.pic em,.lay em{position:absolute;left:0;bottom:0;padding:6px 12px 7px;font-style:normal;font-size:15px;font-weight:600;line-height:1.2}
+.it .pr,.pic em,.it .lay em{background:color-mix(in srgb,var(--surface) 82%,transparent)}
+.pic:hover em,.pic:focus-visible em,.it.on .pic em,.lay:hover em,.lay:focus-visible em{background:var(--accent);color:var(--surface)}
+:is(.pic,#on .p,#stops .th):has(>img.deep){background:#263134}:is(.pic,#on .p,#stops .th):has(>img.pale){background:#ddd7cb}:is(#on .p,#stops .th):has(>img.mid){background:#a99c8e}:root[data-dark] img.pale{mix-blend-mode:multiply;filter:saturate(1.35)}:root[data-dark] .lay{isolation:isolate}:root[data-dark] :is(.pic,#on .p,#stops .th):has(>img.pale){background:#a0a9a7;isolation:isolate}
+.it.on .pic:not(:focus-visible)::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;box-shadow:inset 0 0 0 3px var(--accent)}.it.on .pic:hover em{font-size:0}.it.on .pic:hover em::after{content:"Take off";font-size:15px}
+.it.skin .pic{background:var(--skin)}
+.it .pr{position:absolute;z-index:1;left:0;top:0;padding:10px 10px 6px 12px;font-size:15px;line-height:1.2;pointer-events:none}.it .pr.x,.it .nk{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+/* kept pieces: always in ink, so a full heart is never taken for "worn" */
+.fav{position:absolute;z-index:1;right:0;top:0;width:40px;min-height:40px;padding:0;border:0;border-radius:0;display:grid;place-items:center;color:var(--ink)}.fav:hover{background:none}.fav:hover .ic{stroke-width:2.5}.fav .ic{filter:drop-shadow(0 0 1px var(--h,var(--surface))) drop-shadow(0 0 1px var(--h,var(--surface)))}.fav[aria-pressed=true] .ic{fill:currentColor}.fav:focus-visible{outline-offset:-4px}.it.skin .fav{color:#141a1b;--h:var(--skin)}.fav.fav:focus-visible{background:var(--surface);color:var(--ink)}
+.it b{text-wrap:pretty;font-weight:600;font-size:16px;line-height:1.25}.it small{font-size:14px;line-height:1.35;color:var(--soft);overflow-wrap:anywhere}
+.by{display:flex;flex-direction:column}.by small::first-letter{text-transform:uppercase}
+.sw{display:flex;flex-wrap:wrap;margin:6px 0 0 -5px}.sw button{width:30px;min-height:30px;padding:0;border:0;display:grid;place-items:center}.sw .plus{width:auto;padding:0 6px;font-size:14px;text-decoration:underline}
+.sw i{width:20px;height:20px;border-radius:50%;border:1px solid color-mix(in srgb,var(--ink) 55%,transparent)}.sw [aria-pressed=true] i{outline:2px solid var(--ink);outline-offset:2px}.it .sw [aria-pressed=true] i{outline-color:var(--accent)}.it .sw.ims{gap:4px;margin-left:0}.sw.ims button:not(.plus){width:38px;height:38px;border-radius:0;background:var(--tile);overflow:hidden}.sw.ims img{width:100%;height:100%;object-fit:contain;scale:1.15}.sw.ims.hat img{scale:1.75}.sw.ims.eye img{scale:1}.sw.ims img:not([src]){visibility:hidden}.sw.ims [aria-pressed=true]{outline:2px solid var(--accent);outline-offset:-2px}
+.it details summary{min-height:32px;font-size:13px;color:var(--soft);display:flex;align-items:center;text-decoration:underline}
+.gs{text-align:left;font-size:13px;margin-top:6px;width:100%}.sl{font-size:14px;margin-top:6px}
+.it label.sl:has(select){display:flex;align-items:center;padding-left:10px;border:1px solid var(--line);border-radius:6px;color:var(--soft);white-space:nowrap}
+.it .sl select{border:0;min-height:34px;padding-left:8px;background-color:transparent;color:var(--ink);text-overflow:ellipsis}.it .sl:has(select:focus-visible){outline:2px solid var(--ink);outline-offset:2px}.it .sl select:focus-visible{outline:0}
+.it.skin:has(.near.make) .fav{color:#fff;--h:#000}#more{margin:0 auto 28px;display:block}.flash{outline:3px solid var(--ink);outline-offset:-3px}
+
+/* below: the receipt, saved looks, adding a piece. The strip with the way back stays in sight over all of them */
+.back{position:sticky;top:calc(var(--hd) - 1px);z-index:10;padding:0 max(8px,calc(4vw - 12px));background:var(--surface);border-block:1px solid var(--line)}.back button{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:0;font-weight:600}.back .ic{width:16px;height:16px;rotate:180deg}.back+.list{border-top:0}
+.bar1 [aria-current]{align-self:stretch;border-radius:0;box-shadow:inset 0 -3px var(--ink)}
+.list,.two{padding:clamp(40px,5vw,72px) max(20px,4vw);border-top:1px solid var(--line)}
+.head{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:end;justify-content:space-between;margin-bottom:32px}.head p{margin-top:8px;color:var(--soft)}
+.list h2,.two h2{font-size:clamp(34px,3.4vw,48px);letter-spacing:-.03em}
+#looks,#stops{list-style:none;margin:0;padding:0}
+/* an outfit: the biggest garment hangs left, the rest beside it from head to toe */
+#looks small{color:var(--soft);font-size:15px}
+/* the shelf of outfits hangs wider than single pieces, or their parts are too small to tell */
+#items.sets{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}#items.sets .lay{height:264px;grid-template-columns:1.1fr 1fr;padding:32px 6px 34px}.it .lnk{align-self:start;text-align:left}
+.it.on .lay:not(:focus-visible)::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 3px var(--accent);pointer-events:none}.it.on .lay em{background:var(--accent);color:var(--surface)}.it.on .lay:hover em{font-size:0}.it.on .lay:hover em::after{content:"Take off";font-size:15px}
+.lay{position:relative;display:grid;grid-template-columns:1.45fr 1fr;grid-template-rows:repeat(var(--n,1),minmax(0,1fr));gap:4px 0;width:100%;height:320px;margin-bottom:8px;padding:12px 12px 32px;border:0;border-radius:0;background:var(--tile);overflow:hidden}.lay:hover{background:var(--tile)}.lay:focus-visible{outline-offset:-4px}.lay>:first-child{grid-row:1/-1}
+.lay img,.lay .ph{width:100%;height:100%;min-height:0;object-fit:contain;padding:0}.lay .ph{display:block;padding:8px}.lay>img:first-child{scale:1.25}.it .lay{width:calc(100% + 24px);height:216px;margin:0 -12px 10px;padding:34px 8px 32px}.lay img:not([src]){visibility:hidden}
+/* the shopping list is the till receipt: shops down the side, the total at the foot, torn off below */
+#list{background:var(--raised)}#list .head{max-width:980px}
+.slip{max-width:980px;background:var(--surface);padding:8px clamp(16px,3vw,40px) 44px;--z:12px;mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50% 100%/var(--z) calc(var(--z)/2) repeat-x,linear-gradient(#000 0 0) 0 0/100% calc(100% - var(--z)/2) no-repeat}.slip:has(#stops:empty){display:none}
+#stops li{display:grid;grid-template-columns:clamp(170px,22vw,260px) minmax(0,1fr);gap:0 32px;padding:20px 0;border-bottom:1px solid var(--line)}
+#stops h3{padding-top:12px;overflow-wrap:anywhere}#stops .sign p{margin-top:6px;font-size:14px;color:var(--soft)}#stops .done h3{color:var(--soft)}
+#stops label,#stops .own{display:flex;gap:14px;align-items:center;min-height:72px;padding:4px 0}#stops label{cursor:pointer}#stops .own{padding-left:34px}#stops .set{align-items:start;padding:12px 0}
+#stops .t{flex:1;line-height:1.3}#stops .t b{font-weight:600}#stops small{display:block;font-size:14px;color:var(--soft)}#stops .got b{text-decoration:line-through}
+#stops .th{flex:0 0 60px;height:60px;background:var(--tile);display:grid;place-items:center;overflow:hidden}#stops .th.skin{background:var(--skin)}
+#stops .th img,#stops .th svg{width:100%;height:60px;object-fit:contain;grid-area:1/1}#stops .th img:not([src]){visibility:hidden}#stops .th .ph{padding:10px}#stops .th i{width:28px;height:28px;border-radius:50%}
+#stops summary{display:flex;align-items:center;gap:8px;min-height:44px;text-decoration:underline;text-underline-offset:3px}#stops summary .ic{width:16px;height:16px}#stops [open]>summary .ic{rotate:90deg}#stops .own{padding-left:0}
+#stops .bag{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.head .bar{display:flex;flex-wrap:wrap;gap:8px}
+.cost{font-size:17px;white-space:nowrap}.cost.x{font:15px/1.3 var(--words);color:var(--soft)}
+.total{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;justify-content:space-between;padding-top:24px;font-size:22px;font-weight:700}.sum{font-size:clamp(34px,4vw,48px);line-height:1;letter-spacing:-.03em}
+.two{display:grid;gap:48px}.two section{display:flex;flex-direction:column;gap:16px}
+form{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:620px}form label{display:grid;gap:4px;font-size:14px;color:var(--soft)}form input,form select{color:var(--ink)}form .w{grid-column:1/-1}
+#looks{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:24px 20px}#looks li{display:flex;flex-wrap:wrap;gap:8px;align-content:start}#looks .empty{grid-column:1/-1;display:grid;gap:16px;justify-items:start;font-size:17px;max-width:52ch}#looks img{width:100%;aspect-ratio:3/4;object-fit:cover}#looks span{flex:1 0 100%}#looks .lnk{margin-left:auto}
+.add>summary{display:inline-flex;align-items:center;gap:8px;min-height:44px}.add>summary h2{font-size:16px;font-weight:600;letter-spacing:0;text-decoration:underline;text-underline-offset:3px}.add>summary .ic,footer summary .ic{width:16px;height:16px}.add[open]>summary .ic,footer [open] summary .ic{rotate:90deg}.add>.note{margin:4px 0 16px}
+footer{color:var(--soft);border-top:1px solid var(--line);padding:32px max(20px,4vw);display:grid;gap:12px;font-size:14px}footer a{color:var(--ink);display:flex;align-items:center;min-height:36px}footer p{max-width:78ch}footer summary{display:inline-flex;align-items:center;gap:8px;min-height:44px;color:var(--ink);font-weight:600}
+#src{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr));gap:0 20px}
+#msg{position:fixed;z-index:30;left:calc(var(--strip) + 12px);bottom:calc(var(--foot) + 12px);max-width:min(400px,calc(100vw - 32px));border-radius:6px;background:var(--ink);color:var(--surface);padding:11px 16px;font-size:15px}#msg:empty{padding:0;opacity:0;pointer-events:none}#msg button{border:0;min-height:32px;padding:0 0 0 14px;font-weight:600;text-decoration:underline}#msg button:hover{background:none}
+
+/* the only thing that moves by itself: the bar that says clothes are loading. The words with it wait, so quick changes do not flicker */
+.say.wait{animation:late 0s .35s backwards}@keyframes late{from{opacity:0}}
+@media(prefers-reduced-motion:no-preference){.busy::after{width:35%;animation:run 1.1s linear infinite}}@keyframes run{from{translate:-100%}to{translate:290%}}
+
+@media(min-width:861px){
+.wear:not(.open) #on span:not(.p,.k,.n){flex:1 0 56px;max-height:84px;align-items:stretch}
+.wear:not(.open) #on [data-show]{flex-direction:column;align-items:stretch;gap:2px;min-height:0}
+.wear:not(.open) #on .p{flex:1 1 0;height:auto;min-height:0}
+.wear:not(.open) #on .k{display:block;flex:none;font-size:12px;line-height:16px;text-align:center;white-space:nowrap}}
+@media(min-width:861px) and (max-width:1180px){.app{grid-template-columns:minmax(0,1fr) 540px}#slots{--in:6px}#slots button{padding:0 7px 0 11px;font-size:15px}#slots [data-group]{font-size:18px;margin-right:0}#slots i,#slots [data-group] i{left:2px}#slots .kind small{display:none!important}.find{padding-inline:6px;gap:0}#q{padding:6px 4px 6px 32px;font-size:15px}.srch .ic{left:8px}.find select{font-size:14px;padding:4px 18px 4px 6px;background-position:right 9px center,right 4px center}.bar1 .r{padding:0 8px}:root{--strip:68px}#on{padding-inline:4px}.tool,.tools>.menu>summary{font-size:11.5px;white-space:nowrap}}
+@media(min-width:861px) and (max-width:1400px){.tools>*{flex:1 1 auto}}
+@media(min-width:861px) and (max-width:1180px){.tool,.tools>.menu>summary{padding-inline:4px!important}#beside{padding-left:4px;gap:4px}#beside span{display:none}#beside select,#beside select+select{flex:1 1 0}}
+@media(min-width:861px){body:has(#beside:not([hidden])) #msg{bottom:calc(var(--foot) + 64px)}}
+@media(min-width:861px) and (max-width:999px){.app{grid-template-columns:minmax(0,1fr) 54vw}.srch{min-width:104px}#slots button{padding:0 5px 0 9px}#slots [data-group]{font-size:16px}#slots [data-group] i{left:1px}}
+/* the open list of what is worn: the picture moves over, as for Pose, and the tools take the whole foot */
+@media(min-width:861px) and (max-width:1499px){.stage:has(.wear.open) #g3{left:calc(290px - var(--strip))}.stage:has(.wear.open) .foot{grid-column:1/3}}
+/* names open beside the person when there is room, not over them */
+@media(min-width:1500px){.stage:has(.wear.open){--strip:290px}.wear.open{bottom:0;border-bottom:0}}
+@media(min-width:861px) and (max-height:800px){.acts>button,.acts summary{min-height:44px}}
+/* a low screen, such as a big one at 300%: worn pieces in two columns, the four actions in a block, lower cards */
+@media(min-width:861px) and (max-height:720px){:root{--hd:52px;--foot:54px}.pic,.pic img,.pic svg{height:180px}}
+@media(min-width:1000px) and (max-height:720px){:root{--strip:clamp(124px,11vw,140px)}.wear:not(.open) .acts{grid-template-columns:1fr 1fr}
+.wear:not(.open) #on{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(60px,100px);align-content:start}.wear:not(.open) #on span:not(.p,.k,.n){max-height:none}}
+
+/* phone and small tablet. The tools stand either side of the character, like a mirror frame;
+   menus open over the clothes, never over the person */
+@media(max-width:860px){:root{--hd:54px;--foot:0px;--strip:0px;--stage:max(318px,47dvh - 25px)}
+.app{display:flex;flex-direction:column;min-height:600px}
+.stage{flex:0 0 var(--stage);z-index:6;background:var(--surface);grid-template:repeat(6,minmax(44px,1fr)) 56px/58px minmax(0,1fr) 58px}
+.wear,.wear.open,.foot,.tools,.acts,.open .acts{display:contents}.view{grid-area:1/2/7/3}#wopen{display:none}
+.stage .tool,.acts>button,.acts summary,.tools>.menu>summary{width:58px;height:100%;min-height:44px;padding:0!important;gap:2px;font-size:12px;white-space:nowrap}
+#gfull{grid-area:1/1}#gback{grid-area:2/1}#gspin{grid-area:3/1}#pose{grid-area:4/1}#glight{grid-area:5/1}#gset{grid-area:6/1}
+#undo{grid-area:1/3}#rand{grid-area:2/3}#clear{grid-area:3/3}#sav{grid-area:4/3}#gphoto{grid-area:5/3}#gpair{grid-area:6/3}
+#beside{padding-left:4px;gap:4px}#beside span{display:none}#beside select,#beside select+select{flex:1 1 0;min-height:44px;font-size:16px;padding-left:8px}
+#on{grid-area:7/1/8/4;flex-direction:row;align-items:center;overflow:auto hidden;padding:0 12px;gap:6px;mask:none}#on:empty::before{content:"Nothing on yet";color:var(--soft);font-size:14px}
+#on span:has(>[data-off]){gap:0;background:var(--raised)}#on [data-show]{min-height:44px}#on .p{flex:0 0 44px;height:44px}.open #on .n{display:none}
+#on [data-off],.open #on [data-off]{position:static;opacity:1;width:44px;min-height:44px;border-radius:0;background:none}
+.stage .pop{position:fixed;left:0;right:0;top:auto;bottom:0;width:auto;max-height:calc(100dvh - var(--hd) - var(--stage));border-width:1px 0 0;border-radius:14px 14px 0 0;padding:20px 16px 24px;overscroll-behavior:contain}
+.pop button,.pop select,.pop summary,.pop input:not([type=checkbox]),.pop details summary,.pop label.ck{min-height:44px}.say{left:8px;top:8px;max-width:calc(100% - 16px)}
+#slots{flex:none;display:flex;overflow:auto hidden;padding:0 4px;scrollbar-width:none;border:solid var(--line);border-width:1px 0}#slots button{flex:none;min-height:46px;padding:0 14px;font-size:16px;border-radius:0}#slots i{left:5px;top:calc(50% - 3px)}
+.shelf{flex:1;min-height:0;border:0}.find{overflow-x:auto;scrollbar-width:none;gap:4px;padding:6px 12px}.srch{flex:0 0 172px;margin:0}#q,.find select{min-height:44px}#q{padding-left:38px}.srch .ic{top:12px}.find select{flex:none;max-width:100%;font-size:16px;padding:4px 26px 4px 10px}
+/* the count and Clear filters take a line only while there is something to clear */
+.shelf>.top{display:none;order:0;border:0;padding:0 12px;gap:0 16px}.shelf>.top:has(>:is(#fclear,#qclear):not([hidden])){display:flex}:is(#fclear,#qclear),.lnk{min-height:44px}
+#items{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}.it{padding:0 8px 12px}.pic{width:calc(100% + 16px);margin:0 -8px 8px}.pic,.pic img,.pic svg{height:132px}.fav{width:44px;min-height:44px}.head .bar button{min-height:44px}.it .lay{width:calc(100% + 16px);height:132px;margin:0 -8px 8px;padding:26px 4px 26px}.lay em{padding-inline:8px}.it .lay em{font-size:14px}.pic em{padding:5px 8px;font-size:14px}.it .pr{padding:7px 8px 5px;font-size:14px}.it b{font-size:14px}#items select,#items button:not(.pic),.it details summary{min-height:44px}
+/* colours: one line to swipe, big enough for a thumb, the chosen one first */
+.it .sw{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-left:-8px}.sw button{width:44px;min-height:44px;flex:none}.sw .plus{width:auto;min-width:44px}.sw i{width:28px;height:28px}.it .sw [aria-pressed=true]{order:-1}.sw.ims button:not(.plus){width:44px;height:44px}
+.bar1 .r,#more{min-height:44px}.bar1 .r{flex:none;padding:0 9px}#tot .t{display:none}
+#msg{left:12px;right:12px;bottom:12px;max-width:none;width:fit-content}#msg button{min-height:44px;margin-block:-8px}
+.list,.two{padding:40px 16px}.head{margin-bottom:24px}#looks button,form button,form input,form select,footer a{min-height:44px}form input,form select{font-size:16px}
+#stops li{grid-template-columns:minmax(0,1fr);gap:4px}#stops h3{padding-top:0}#items.sets{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}#items.sets .lay{height:200px}
+/* a small tablet, or a phone on its side: person left, clothes right */
+@media(min-width:561px){.app{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr);min-height:330px}.stage{grid-area:1/1/3/2;grid-template-rows:repeat(6,minmax(44px,60px)) minmax(0,1fr) 56px}.view{grid-row:1/8}#on{grid-row:8/9}#slots{grid-area:1/2}.shelf{grid-area:2/2}.stage .pop{left:50%;max-height:calc(100dvh - var(--hd));border-left-width:1px}}
+}
+@media(max-width:560px){.bar1{gap:0;padding:0 2px 0 4px}.bar1 h1{margin:0}.bar1 h1 button{width:46px;min-height:44px;padding:0;justify-content:center}.bar1 h1 span{display:none}#who button{font-size:19px;padding:0 10px}.bar1 .t{display:none}.bar1 .r{padding:0;min-width:44px;justify-content:center}
+#tot b{font-size:15px;white-space:normal;max-width:78px}
+/* Saved looks keeps its place in the bar as the bookmark that Save uses */
+#looksgo{font-size:0!important}#looksgo::before{content:"";width:20px;height:20px;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linejoin='round'%3E%3Cpath d='M6 3h12v18l-6-5-6 5z'/%3E%3C/svg%3E") center/contain}}
+/* the kinds as on a big screen: the groups in one row, what the open one holds below, to swipe */
+.kinds{display:contents}#tot .ic{display:none}.it b,#stops .t,#on .n{overflow-wrap:anywhere}
+@media(min-width:861px){#tot.none{display:none}}
+@media(max-width:860px){#slots{flex-wrap:wrap;overflow:hidden;padding:0}#slots>button,#slots [data-group]{display:flex;flex:1 1 auto;justify-content:center;min-height:44px;padding:0 3px;font-size:15px}#slots>[data-slot=fav]{flex:0 0 44px;font-size:0}#slots>[data-slot=fav]::before{content:"";width:20px;height:20px;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linejoin='round'%3E%3Cpath d='M12 20.500C6 16 3 12.500 3 8.800A4.800 4.800 0 0 1 12 6.500 4.800 4.800 0 0 1 21 8.800C21 12.500 18 16 12 20.500z'/%3E%3C/svg%3E") center/contain}#slots [data-group]{font-weight:600;color:var(--soft)}#slots [aria-expanded=true]{color:var(--ink);box-shadow:inset 0 -3px var(--ink)}
+#slots>button i{left:calc(50% - 3px);top:4px}#slots .kinds{display:flex;flex:0 0 100%;overflow:auto hidden;scrollbar-width:none;padding:0 4px;border-top:1px solid var(--line)}#slots:not(:has(.in)) .kinds,#slots .kind:not(.in){display:none}#slots .kinds button{min-height:44px}
+/* search is an icon until it is used, so all four filters fit beside it */
+.find{padding:1px 6px;gap:0}.srch{flex:1 0 44px;min-width:44px}.srch .ic{left:12px}#q{padding-left:40px}.srch:not(:focus-within):has(#q:placeholder-shown) #q{border-color:transparent;background:none;padding-right:0}.srch:not(:focus-within) #q::placeholder{color:transparent}.srch:has(#q:not(:placeholder-shown)){flex-basis:132px}.find select{flex:none;max-width:150px;font-size:15px;padding:4px 14px 4px 3px;background-position:right 7px center,right 2px center}@supports(-webkit-touch-callout:none){.find select{font-size:16px}}.seek .find select{display:none}
+.it small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.it{padding-bottom:8px}
+.stage .pop{max-height:max(200px,calc(100dvh - var(--hd) - var(--stage)))}
+/* a swipe that starts here is for the strip, or for nothing: it does not take the page along */
+.stage .tool,.acts>button,.stage .menu>summary{touch-action:none}#slots,.kinds,.find,#on{touch-action:pan-x;overscroll-behavior-x:contain}
+#tot{display:flex;gap:5px}#tot .ic{display:block}#tot .t{display:block;position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%)}
+.seek .app{display:flex;flex-direction:column}.seek .stage,.seek #slots{display:none}}
+/* the narrowest: place and price come first, the others a swipe away */
+@media(max-width:389px){:is(#ftype,#fcol){order:1}.it b{font-size:13px}}
+/* a short phone, or one on its side */
+@media(max-width:860px) and (max-height:760px){:root{--hd:46px;--stage:264px}.app{min-height:320px}.stage{grid-template-rows:repeat(5,minmax(44px,1fr)) 44px}.view{grid-area:1/2/6/3}#on{grid-area:6/2/7/3;padding:0 4px}
+.pic,.pic img,.pic svg{height:86px}.pic{margin-bottom:4px}.it{gap:0;padding-bottom:4px}.it b{line-height:1.2}.it .by small:not(:last-child){display:none}.it .sw{margin-top:0}}
+@media(max-width:860px) and (max-height:480px){.seek{--hd:0px}.seek .bar1{display:none}}
+/* a finger on a big screen, such as a tablet on its side: worn pieces in one column, each with its remove button beside it */
+@media(min-width:861px) and (pointer:coarse){:root{--strip:124px}#on,.wear:not(.open) #on{display:flex}.wear:not(.open) #on span:not(.p,.k,.n){flex:0 0 auto;max-height:none;align-items:center}.wear:not(.open) #on [data-show]{height:78px}.wear:not(.open) #on [data-off],.open #on [data-off]{position:static;width:44px;min-height:44px;background:none;opacity:1}
+.sw button,.fav{width:44px;min-height:44px}.sw .plus{width:auto}:is(#q,.find select){min-height:44px}.srch .ic{top:12px}#slots button{min-height:44px}.bar1 :is(.r,h1 button){min-height:44px}}
+@media(hover:none){#on [data-off]{opacity:1}}</style></head><body class="wait">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="sh"><stop offset="0" stop-color="#fff" stop-opacity=".2"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#00131a" stop-opacity=".34"/></linearGradient>
+<symbol id="i-body" viewBox="0 0 24 24"><circle cx="12" cy="4.500" r="2.500"/><path d="M7 10h10M12 9v6M12 15l-3 7M12 15l3 7"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M4 12a8 3.500 0 1 0 8-3.500H5M8 5 4.500 8.500 8 12"/></symbol>
+<symbol id="i-spin" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.500-5.800M20 3v4.500h-4.500"/></symbol>
+<symbol id="i-pose" viewBox="0 0 24 24"><circle cx="12" cy="4.500" r="2.500"/><path d="M4 5l4 5h8l4-5M12 10v5M12 15l-5 3v4M12 15l4 7"/></symbol>
+<symbol id="i-light" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></symbol>
+<symbol id="i-wall" viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3 9.700h18M3 14.300h18M9 5v4.700M15 9.700v4.600M9 14.300V19"/></symbol>
+<symbol id="i-pair" viewBox="0 0 24 24"><circle cx="7" cy="5" r="2.500"/><circle cx="17" cy="5" r="2.500"/><path d="M4 21v-7l-1-4h8l-1 4v7M14 21v-7l-1-4h8l-1 4v7"/></symbol>
+<symbol id="i-photo" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></symbol>
+<symbol id="i-undo" viewBox="0 0 24 24"><path d="M8 4 3.500 8.500 8 13M4 8.500h10a6 6 0 0 1 0 12H8"/></symbol>
+<symbol id="i-mix" viewBox="0 0 24 24"><path d="M3 7h4l10 10h4M3 17h4l3-3M14 10l3-3h4M18 4l3 3-3 3M18 14l3 3-3 3"/></symbol>
+<symbol id="i-clear" viewBox="0 0 24 24"><path d="M9.500 6.500a2.500 2.500 0 1 1 2.500 2.500v2.500L3 18h18l-9-6.500"/></symbol>
+<symbol id="i-save" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-5-6 5z"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M5 3.500 7.300 5l2.400-1.500L12 5l2.300-1.500L16.700 5 19 3.500v17L16.700 19l-2.400 1.500L12 19l-2.300 1.500L7.300 19 5 20.500zM8.500 9.500h7M8.500 14h7"/></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.500C6 16 3 12.500 3 8.800A4.800 4.800 0 0 1 12 6.500 4.800 4.800 0 0 1 21 8.800C21 12.500 18 16 12 20.500z"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+<symbol id="i-go" viewBox="0 0 24 24"><path d="M8 4l8 8-8 8"/></symbol>
+<symbol id="i-find" viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500 21 21"/></symbol>
+<symbol id="i-dark" viewBox="0 0 24 24"><path d="M20 14.500A8.500 8.500 0 1 1 9.500 4 7 7 0 0 0 20 14.500z"/></symbol>
+</defs></svg>
+<header class="bar1"><button id="skip">Skip to clothes</button><h1><button id="home" title="Back to the dressing room" aria-label="Drip Route, back to the dressing room"><svg viewBox="0 0 120 148" aria-hidden="true"><path d="M22 10Q33 18 44 12Q52 7 60 5Q68 7 76 12Q87 18 98 10L112 26Q104 40 110 57Q117 84 96 101Q82 111 70 118Q66 121 66 128V137a6 6 0 0 1-12 0V128Q54 121 50 118Q38 111 24 101Q3 84 10 57Q16 40 8 26Z" fill="currentColor"/><g transform="translate(22.800 17) scale(3.100)" fill="none" stroke="var(--surface)" stroke-width="2.300" stroke-linecap="round" stroke-linejoin="round"><path d="M9.500 6.500a2.500 2.500 0 1 1 2.500 2.500v2.500L3 18h18l-9-6.500"/></g></svg><span>Drip Route</span></button></h1><div id="who" role="group" aria-label="Who to dress"><button data-who="J">Jason</button><button data-who="L">Lucia</button></div>
+<button id="tot" class="r" title="Go to the shopping list"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg><span class="t">Shopping list</span><b></b></button><button id="looksgo" class="r">Saved looks</button><button id="dark" class="r" title="Switch light and dark"><svg class="ic"><use href="#i-dark"/></svg><span class="t"></span></button>
+</header>
+<main>
+<div class="app">
+<section class="stage" aria-label="Character">
+<div class="view">
+<div id="g3" role="application" tabindex="0" aria-label="3D view of the outfit. Arrow keys turn, plus and minus zoom, 0 shows the full body."></div>
+<p class="say" id="gsay" role="status"></p>
+<div id="beside" role="group" aria-label="Side by side" hidden><span></span><select id="bwhat" aria-label="Who stands beside"></select><select id="bpose" aria-label="Pose of the one beside"></select><button id="bout" title="Leave side by side" aria-label="Leave side by side"><svg class="ic"><use href="#i-x"/></svg></button></div>
+<div id="start" hidden><h2></h2><p></p><button id="retry">Try again</button></div>
+</div>
+<div class="wear"><button id="wopen" aria-expanded="false" title="Show or hide names"><span></span><svg class="ic"><use href="#i-go"/></svg></button><div id="on" role="group" aria-label="Wearing now"></div>
+<div class="acts"><button id="undo"><svg class="ic"><use href="#i-undo"/></svg>Undo</button><button id="rand" title="Put together a random outfit"><svg class="ic"><use href="#i-mix"/></svg>Shuffle</button><button id="clear" title="Take everything off"><svg class="ic"><use href="#i-clear"/></svg>Clear</button><details id="sav" class="menu"><summary title="Save this look"><svg class="ic"><use href="#i-save"/></svg>Save</summary><div class="pop"><label>Name this look<input id="lname" maxlength="40" autocomplete="off"></label><button id="save" class="main">Save look</button></div></details></div></div>
+<div class="foot"><div class="tools">
+<button id="gfull" class="tool" hidden><svg class="ic"><use href="#i-body"/></svg>Full body</button><button id="gback" class="tool" hidden><svg class="ic"><use href="#i-back"/></svg><span>See back</span></button><button id="gspin" class="tool" aria-pressed="false" hidden><svg class="ic"><use href="#i-spin"/></svg>Spin</button>
+<details id="pose" class="menu" hidden><summary><svg class="ic"><use href="#i-pose"/></svg>Pose</summary><div class="pop" role="group" aria-label="Pose"><div class="bar" id="pp"></div><details><summary>Movement</summary><div class="cks"><label class="ck"><input type="checkbox" id="alive"> Breathe and move</label><label class="ck"><input type="checkbox" id="swing"> Hair swing</label><label class="ck"><input type="checkbox" id="breeze"> Breeze</label><label class="ck"><input type="checkbox" id="jewel"> Jewelry swing</label><label class="ck"><input type="checkbox" id="cloth"> Clothes sway</label></div></details><details><summary>Fine tune</summary><div id="ps"></div></details></div></details>
+<details id="glight" class="menu" hidden><summary><svg class="ic"><use href="#i-light"/></svg>Light</summary><div class="pop" role="group" aria-label="Light"><label>Setting<select id="lmode"><option value="studio">Studio</option><option value="day">Daylight</option><option value="sunset">Sunset</option><option value="indoor">Indoor</option><option value="night">Night</option></select></label><label>Turn light<input type="range" id="lturn" min="-180" max="180" step="5"></label><label class="ck"><input type="checkbox" id="lshade">Shadows</label></div></details>
+<details id="gset" class="menu" hidden><summary title="Background"><svg class="ic"><use href="#i-wall"/></svg>Scene</summary><div class="pop" role="group" aria-label="Scene"><label>Place<select id="bkind"><option value="bay">City bay</option><option value="paper">Studio paper</option><option value="stucco">Stucco wall</option><option value="tile">Pool tile</option><option value="brick">Painted brick</option><option value="wood">Wood boards</option><option value="concrete">Concrete</option><option value="own">My own picture</option></select></label><div id="bcols" class="sw" role="group" aria-label="Wall color"></div><button id="bpic" class="main">Choose a picture</button><input id="bfile" type="file" accept="image/*" hidden></div></details>
+<button id="gpair" class="tool" aria-pressed="false" title="Stand two side by side" hidden><svg class="ic"><use href="#i-pair"/></svg>Compare</button>
+<button id="gphoto" class="tool" title="Save a photo" hidden><svg class="ic"><use href="#i-photo"/></svg>Photo</button>
+</div></div>
+</section>
+<section class="rack" aria-label="Closet">
+<nav id="slots" aria-label="Kinds of clothes"></nav>
+<div class="shelf">
+<div class="top"><h2 id="shelf"></h2><p class="note" id="count" role="status"></p><button id="qclear" hidden>Clear search</button><button id="fclear" hidden>Clear filters</button></div>
+<div class="find"><div class="srch"><svg class="ic"><use href="#i-find"/></svg><input id="q" type="search" placeholder="Search all" aria-label="Search everything in the closet" autocomplete="off"></div><select id="ftype" aria-label="Type"></select><select id="fcol" aria-label="Color"></select><select id="fsrc" aria-label="Where it comes from"></select><select id="max" aria-label="Maximum price"><option value="">Any price</option><option value="25">Up to $25</option><option value="60">Up to $60</option><option value="150">Up to $150</option><option value="700">Up to $700</option></select></div>
+<div class="scroller"><div id="items" role="group" aria-label="Pieces. Arrow keys go from piece to piece, Tab to its heart and colors."></div><button id="more" tabindex="-1" hidden>Show more</button></div><datalist id="pick"></datalist>
+</div>
+</section></div>
+<div class="back"><button id="up"><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg><span></span></button></div>
+<section class="list" id="list"><div class="head"><div><h2 tabindex="-1">Shopping list</h2><p id="sumnote"></p></div><div class="bar"><button id="card" title="Download one picture of the outfit and its receipt">Save as card</button><button id="copy" class="main">Copy list</button></div></div>
+<div class="slip"><ul id="stops"></ul><div class="total"><span>Total</span><div class="sum" id="sum"></div></div></div></section>
+<div class="two" id="saved">
+<section><h2 tabindex="-1">Saved looks</h2><ul id="looks"></ul><p class="note">Looks are kept in this browser only.</p></section>
+<section><details class="add"><summary><h2>Add a missing piece</h2><svg class="ic"><use href="#i-go"/></svg></summary><p class="note">Spotted something in-game that isn't here? Add it and it joins the closet.</p>
+<form id="add"><label class="w">Item name<input id="a-name" required maxlength="60"></label><label>Store<input id="a-store" required maxlength="50"></label><label>Area<input id="a-area" required maxlength="40"></label><label>Type<select id="a-shape"></select></label><label>Price ($)<input id="a-price" type="number" min="0" step="1"></label><label class="w">Color<input id="a-color" type="color" value="#2f7f86"></label><button class="w main">Add to closet</button></form></details></section>
+</div></main>
+<p id="msg" role="status"></p>
+<footer><p>A fan project, not affiliated with or endorsed by Rockstar Games or Take-Two. The game, its characters and its clothes belong to them.</p>
+<p>Names, colors, stores and prices come from fan wikis and guides, read December 22, 2026. The guides sometimes disagree, so a range means conflicting or variant prices. Check the in-game tag before you buy.</p><details><summary><svg class="ic" aria-hidden="true"><use href="#i-go"/></svg>All the guides used</summary><div id="src"></div></details><p><a href="setup.html">Set up the clothes again</a></p></footer>
+<script src="catalog.js" charset="utf-8"></script><script src="viewer.js"></script>
+<script>{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const ROOMY=matchMedia('(min-width:861px)');
+const SL={hat:'Hats',eye:'Eyewear',top:'Tops',out:'Jackets',bot:'Bottoms',shoe:'Shoes',neck:'Chains',wrist:'Watches',hair:'Hair',beard:'Beards',tat:'Tattoos',make:'Makeup',pierce:'Piercings'};
+// types you can wear several of at once
+let openG='Clothes';const lastIn={};const GROUPS=[['Clothes',['top','out','bot','full','shoe','sock','under']],['Head',['hat','eye','mask','ear','pierce','teeth']],['Extras',['neck','wrist','brace','ring','glove','bag','other']],['Hair and skin',['hair','beard','make','tat','nail','toe']]];
+const MULTI={tat:1,make:1,pierce:1},fk=i=>MULTI[i.slot]&&!i.set?i.slot+':'+i.id:i.slot;
+// extra types that only exist once the clothes are loaded
+const XL={full:'One-pieces',mask:'Masks',bag:'Bags',glove:'Gloves',ear:'Earrings',brace:'Bracelets',ring:'Rings',teeth:'Grills',nail:'Nails',toe:'Toenails',sock:'Socks',under:'Underwear',other:'Other',fav:'Favorites',set:'Outfits'};
+const slotName=k=>SL[k]||XL[k];
+// id, slot, shape, name, store, areas, low, high, who (J, L or B = guides don't say), colors, note, 1 = color not stated by source
+const N='Nifty Threads Island Wear',K=['Key Lento'],G=['Port Gellhorn'],BW='Bargain World',OB=['Ocean Beach'],DD=['Decor District'],SY=['Stockyard'],TU='Ferruccio Tucci',UE='Ultimate Edition only';
+const white=['White','#f4f2ec'],black=['Black','#25282b'],ivory=['Ivory','#e9dfc6'];
+const NC=[['One design','#888888']];
+const DATA=[
+['cowboy','hat','cowboy','Genuine Cowboy Hat','Yard sale',G,35,35,'B',[['Brown leather','#7a4a2a']],'Southern Port Gellhorn'],
+['vccap','hat','cap','VC Graphic Cap','Key Lento Kahuna',K,39,39,'B',[['Teal','#2b8a8f']],'',1],
+['band','hat','bandana','Bandana','Stock 305',SY,175,175,'B',[['Red','#b8322f']],UE,1],
+['ski','hat','ski','Ski Mask','Stock 305',SY,205,205,'B',[black],UE,1],
+['ffsun','eye','square','Sunglasses','Flip Flop House',K,30,40,'B',[black],'',1],
+['retsun','eye','round','Retro Sunglasses',"Aline's Thrift Store",['La Perle'],41,44,'B',[['Amber','#8a4b1f']],'',1],
+['navi','eye','aviator','Navigator Sunglasses',TU,['Capri'],560,560,'B',[['Smoke','#3d4a50']],'May need an in-game BuckMe account',1],
+['avi','eye','aviator','Classic Aviators','Nola',OB,599,599,'B',[['Green','#39584a']],'',1],
+['oval','eye','round','Oval Detail Shades','Nola',OB,619,619,'B',[black],'',1],
+['cheapcrew','top','tee','Cheap Crew Neck T-Shirt',N,K,8,8,'J',[['Stained Ivory','#e6d9b8']]],
+['sirens','top','tee','Key Lento Sirens T-Shirt',N,K,11,11,'J',[['Faded Dark Blue','#3b4e68']]],
+['flannel','top','flannel','Red Flannel',N,K,27,27,'J',[['Red and black','#b2302c']]],
+['hula','top','aloha','Blue Hula Girl Hawaiian Shirt',BW,G,null,null,'J',[['Blue','#3a86b8']]],
+['goodwin','top','tank','Goodwin Tank','Gellhorn Outfitters',G,40,40,'J',[white],'',1],
+['donks','top','tank','I Love Donks Print Tank','Dr Froogal',['Area not found'],45,45,'J',[['Yellow','#e9b93c']],'',1],
+['heat','top','hoodie','Heat Zipped Hoodie','Alpha Sports',['Downtown','Ocean Beach','Waning Sands'],50,50,'J',[['Gray','#7d868a']],'',1],
+['atomik','top','tank','Atomik Tank','Stock 305',SY,255,255,'J',[['Orange','#e8702c']],UE,1],
+['cheaptee','top','tee','Cheap T-Shirt',BW,G,9,11,'B',[['Green','#5b8763']],'',1],
+['crew','top','sweat','Crew Neck Sweatshirt',BW,G,19,22,'B',[['Blue','#5d7f9e']],'',1],
+['hotring','top','sweat','Hotring Sabre Sweatshirt',BW,G,25,28,'L',[['Cream','#ecdfc2']]],
+['backlot','top','crop','Backlot City Cropped Tank',BW,G,35,35,'L',[['Pink','#df7f93']],'',1],
+['shodi','top','crop','Shodi Crop Top',"Aline's Thrift Store",['La Perle'],36,36,'L',[['Plum','#7a3f5c']],'',1],
+['halter','top','halter','Halterneck Crop Top','MID',OB,45,45,'L',[['Coral','#ff7f66'],['Sky Blue','#83c5e6'],black,['Bright Green','#4fbf4a'],white]],
+['c777','top','crop','777 Crop Top','Stock 305',SY,310,310,'L',[black,['Neon Orange','#ff6a1f']],UE],
+['slogo','top','tee','Slinger Logo T-Shirt','Slinger',['Decor District','Downtown','Ocean Beach','Peacock Bay','Southside','Tequesta'],50,60,'B',[white],'Stock may vary by branch'],
+['sgraph','top','tee','Slinger Graphic T-Shirt','Slinger',['Peacock Bay','Southside'],60,60,'B',[['Midnight Blue','#23304f'],white]],
+['skull','out','jacket','Skull Patches Jacket',BW,G,35,35,'L',[['Dark denim','#364a5c']],'',1],
+['long','out','jacket','Long Sleeve Trucker Jacket','Slinger',['Decor District','Downtown','Ocean Beach','Peacock Bay','Southside','Tequesta'],150,150,'J',[['Denim','#4f7396']],'Stock may vary by branch',1],
+['trucker','out','jacket','Slinger Trucker Jacket','Slinger',['Downtown'],159,159,'B',[['Ecru','#e2d6b9']]],
+['blazer','out','blazer','Single Breasted Blazer',TU,['Capri'],640,640,'J',[['Walnut','#6b4a35']],'Other colors reported from $360 to $3,295'],
+['camo','bot','cargoS','Baggy Cargo Shorts',N,K,17,17,'J',[['Faded Gray Olive Camo','#7c8066']]],
+['ctrack','bot','shorts','Classic Track Shorts','Alpha Sports',['Downtown','Ocean Beach','Waning Sands'],30,30,'J',[['Navy','#2a3b5e']],'',1],
+['jog','bot','jogger','Classic Joggers','Alpha Sports',['Downtown','Ocean Beach','Waning Sands'],39,39,'J',[['Gray','#858c8e']],'',1],
+['tac','bot','cargo','Tactical Cargos','Iron & Oak',['Area not found'],60,60,'J',[['Earthy Green','#66704c']]],
+['suitp','bot','pants','Suit Pants',TU,['Capri'],629,629,'J',[['Walnut','#6b4a35']],'Sold to match the blazer. One guide only, starting price',1],
+['trk','bot','mini','Track Shorts',BW,G,5,11,'L',[['Red','#c8443c']],'',1],
+['cut','bot','cutoff','Denim Cutoffs',BW,G,9,13,'L',[['Denim','#6f97b8']],'',1],
+['lcamo','bot','cargoS','Camo Cargo Shorts',BW,G,27,27,'L',[['Camo','#747a58']]],
+['flare','bot','flare','Flared Leggings','MID',OB,59,67,'L',[black],'Sixth & Harper branch',1],
+['linen','bot','wide','Linen Dress Pants','This / That',DD,385,385,'L',[ivory]],
+['cskirt','bot','skirt','Cargo Mini Skirt','Stock 305',SY,null,null,'L',[black],UE],
+['jskirt','bot','skirt','Jersey Mini Skirt','MID',OB,null,null,'L',[black]],
+['skinny','bot','skinny','Skinny Jeans','Slinger',['Downtown','Peacock Bay'],89,89,'B',[['Indigo','#3a5275']],'',1],
+['slim','bot','pants','Slim Fit Jeans','Slinger',['Peacock Bay','Southside'],89,89,'B',[['Mid blue','#567ca3']],'',1],
+['straight','bot','pants','Straight Jeans','Slinger',['Peacock Bay','Southside'],115,115,'J',[['Raw Indigo','#2c3c5c'],['Dark Faded Indigo','#475b7a']]],
+['cuffed','bot','cuffed','Straight Cuffed Jeans','Slinger',['Downtown','Peacock Bay'],115,115,'B',[['Blue','#54779c']],'',1],
+['hitop','shoe','high','Weathered Canvas High Tops',N,K,16,16,'J',[white]],
+['work','shoe','boot','Old Leather Work Boots',N,K,32,32,'J',[['Distressed Black','#34322f']]],
+['chelsea','shoe','boot','Chelsea Boots',TU,['Capri'],870,1395,'J',[['Brown Suede','#8a6242'],['Brown Leather','#5e3a22'],['Black Leather','#25282b']],'Suede $870, leather $1,395'],
+['retro','shoe','low','Worn Retro Sneakers',BW,G,22,24,'B',[['Off-white','#ded8c8']],'',1],
+['cross','shoe','low','White Cross Trainers','Slinger',['Tequesta'],85,85,'L',[white]],
+['slides','shoe','slide','Eris Basics Slides','Podium Sports',OB,40,70,'B',[black],'',1],
+['light','shoe','low','Light Cross Trainers','Podium Sports',OB,70,70,'B',[['Gray','#a3adb0']],'',1],
+['tennis','shoe','low','Classic Tennis Shoes','This / That',DD,117,130,'B',[['Off-White Mono','#ece7da']]],
+['clow','shoe','low','Classic Low Tops','Podium Sports',OB,130,130,'B',[['Red','#b83a35']],'',1],
+['rhigh','shoe','high','Retro High Top Sneakers','Podium Sports',OB,145,145,'B',[['Blue','#3b69a8']],'Sixth & Harper branch only',1],
+['seam','shoe','low','Center Seam Sneakers','Podium Sports',OB,230,230,'B',[['Tan','#b89468']],'',1],
+['loafer','shoe','loafer','Horsebit Loafers','Nola',OB,755,1520,'B',[['Black','#25282b']],'Also reported at Ferruccio Tucci',1],
+['curb','neck','thin','Fine Curb Chain','This / That',DD,140,225,'B',[['Silver','#cfd6d8']],'',1],
+['ccurb','neck','thin','Classic Curb Chain','This / That',DD,185,240,'B',[['Gold','#e0b13c']],'',1],
+['cust','neck','thick','Custom Gold Chain','Jeweller by Barnacle Beauties',K,475,475,'L',[['Gold','#e0b13c']]],
+['cuban','neck','thick','Classic Cuban Chain',"De'Luge Swimwear",OB,2850,5600,'J',[['Gunmetal','#596268'],['Gold','#e0b13c']],'Gunmetal $2,850, gold $5,600'],
+['bww','wrist','watch','Budget Watch',BW,G,19,24,'B',[black],'Exact item name not given',1],
+['digi','wrist','watch','Digital Watch','Hamlet Thrift',['Hamlet'],31,31,'B',[['Gray','#6b7478']],'Prices start here',1],
+['analog','wrist','watch','Classic Analog Watch','Nola',OB,839,839,'B',[['Silver','#cfd6d8']],'',1],
+['chrono','wrist','watch','Triple Chronograph Watch','Nola',OB,1050,1889,'B',[['Gold','#e0b13c']],'Also reported at Ferruccio Tucci',1],
+['t-sky','tat','','Sky Battle','Dominion Ink',['Downtown'],14700,14700,'L',NC],
+['t-bub','tat','','Bubblegum Power','Dominion Ink',['Downtown'],13500,13500,'J',NC],
+['t-dog','tat','','Three-Eyed Dog Witch','Hyper Ink',['Little Cuba'],12285,12285,'L',NC],
+['t-man','tat','','Ceremonial Mandala','Black Spot Tattoo',OB,13700,13700,'J',NC],
+['t-fat','tat','','Fatalitas','Inkomplete Tattoo Co.',['Rockridge'],9700,9700,'J',NC,'Guides disagree on this parlor\'s area'],
+['t-bat','tat','','Battle Royale','The Inked Mermaid',K,8120,8120,'B',NC],
+['t-anc','tat','','Anchor','The Inked Mermaid',K,53,53,'B',NC],
+['t-hap','tat','','Happy Daze','Electric Fang Tattoo',SY,45,45,'J',NC,UE],
+['m-salon','make','','Salon makeup look','Hair and beauty salons',['Rockridge','Port Gellhorn'],40,115,'L',NC,'Makeup row at a salon chair. Fabiola\'s Unisex Salon and Pearl House are two of about 13'],
+['m-mag','make','','Magazine makeup look','Hair and beauty salons',['Rockridge','Port Gellhorn'],null,null,'L',NC,'Scan its magazine first to unlock it, then buy it at a salon'],
+['m-home','make','','Bathroom mirror look','At home',['Safehouse'],0,0,'L',NC,'Three looks, no price listed'],
+['p-nose','pierce','','Nose Ring','Black Spot Tattoo',OB,49,49,'B',NC],
+['p-brow','pierce','','Eyebrow Piercing','Black Spot Tattoo',OB,50,55,'B',NC,'Also at about nine other parlors'],
+['p-lip','pierce','','Lip Piercing','Black Spot Tattoo',OB,45,45,'B',NC],
+['p-stud','pierce','','Earlobe Studs','Black Spot Tattoo',OB,375,375,'J',NC,'Shop not confirmed by the guide'],
+['p-hoop','pierce','','Earlobe Giant Hoop Set','Black Spot Tattoo',OB,570,570,'L',NC,'Shop not confirmed by the guide']
+];
+const mk=a=>({id:a[0],slot:a[1],shape:a[2],name:a[3],store:a[4],areas:a[5],lo:a[6],hi:a[7],who:a[8],cols:a[9],note:a[10]||'',est:a[11]});
+const CAT=(window.CATALOG||[]).map(a=>({...mk(a),any:1,cols:a[9].length?a[9]:NC,wiki:!['hair','beard','make','tat'].includes(a[1])}));
+// the starter list stays for saved looks; what the catalogue also has is left off the rack
+const same=i=>i.slot+'|'+i.name.toLowerCase(),known=new Set(CAT.map(same));
+const BASE=DATA.map(mk).map(i=>known.has(same(i))?{...i,dupe:1}:i).concat(CAT);
+const IDX=new Map(BASE.map(i=>[i.id,i]));
+const SHAPES=[['cap','hat','Cap'],['cowboy','hat','Cowboy hat'],['square','eye','Sunglasses'],['tee','top','T-shirt'],['tank','top','Tank'],['crop','top','Crop top'],['hoodie','top','Hoodie'],['flannel','top','Plaid shirt'],['jacket','out','Jacket'],['blazer','out','Blazer'],['pants','bot','Pants'],['shorts','bot','Shorts'],['skirt','bot','Skirt'],['low','shoe','Sneakers'],['high','shoe','High tops'],['boot','shoe','Boots'],['thin','neck','Chain'],['watch','wrist','Watch'],['tat','tat','Tattoo'],['make','make','Makeup'],['pierce','pierce','Piercing']];
+// the 3D view may answer now or later: calls go through here
+const ask=async(f,...a)=>{const r=await window.GameView?.[f]?.(...a);if(f==='focus'&&r===0)backText('See back');return r};
+const KEY='driproute1';
+let GP=[],GX=new Map(),PK=[],SK=[];
+// looks saved while the page was opened as a file live under another address; the old page hands them over once (see the end)
+try{const m=location.hash.match(/^#moved=(.+)/);if(m){if(!localStorage.getItem(KEY)&&JSON.parse(decodeURIComponent(m[1])).fit)localStorage.setItem(KEY,decodeURIComponent(m[1]));history.replaceState(null,'',location.pathname)}}catch(e){}
+let S={pose:{},links:{},body:{},who:'J',slot:'top',fit:{J:{},L:{}},looks:[],mine:[],got:{},fav:{}};
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.fit)S={...S,...o};delete S.photo;delete S.flip;delete S.only}catch(e){}
+let past=[];
+// two open tabs share this storage, and an old one may write over it. So looks and added pieces are also kept under a key of their own, joined in before every write; only what is on the deleted list goes away
+// favorites need no such list: each is id:[kept at, 0 once removed; changed at; color; its name], and of two tabs the later change counts. Their own key is safe from a tab opened before they existed
+const FAVS='driproute-favs',joinFav=o=>{for(const[k,v]of Object.entries(o||{}))if(Array.isArray(v)&&!(S.fav[k]?.[1]>=v[1]))S.fav[k]=v};
+const GONE='driproute-gone',SAFE='driproute-safe',lookKey=l=>l.who+'|'+l.name+'|'+JSON.stringify(l.fit),read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};let wrote='';
+const gone=()=>read(GONE)||[],mark=(k,on)=>{const l=gone().filter(x=>x!==k);if(on)l.push(k);try{localStorage.setItem(GONE,JSON.stringify(l.slice(-80)))}catch(e){}};
+const meet=raw=>{if(!raw||raw===wrote)return false;const g=new Set(gone()),join=(a,b,k)=>{const have=new Set(a.map(k));return(b||[]).filter(x=>!have.has(k(x))).concat(a).filter(x=>!g.has(k(x)))};
+ for(const o of[read(KEY),read(SAFE)])if(o){S.looks=join(S.looks,o.looks,lookKey);S.mine=join(S.mine,o.mine,i=>i.id);joinFav(o.fav)}joinFav(read(FAVS));wrote=raw;return true};
+const store=()=>{try{const news=meet(localStorage.getItem(KEY)),t=JSON.stringify(S),fav=JSON.stringify(S.fav);if(fav!==localStorage.getItem(FAVS))localStorage.setItem(FAVS,fav);localStorage.setItem(KEY,t);wrote=t;if(news)drawLooks();const safe=JSON.stringify({looks:S.looks,mine:S.mine});if(safe!==localStorage.getItem(SAFE))try{localStorage.setItem(SAFE,safe)}catch(e){}return true}catch(e){return false}};
+addEventListener('storage',e=>{if(e.key===KEY&&meet(e.newValue)){drawLooks();drawRack()}});
+try{meet(localStorage.getItem(KEY)||'{}')}catch(e){}
+const all=()=>BASE.concat(S.mine,GP),get=id=>IDX.get(id)||S.mine.find(i=>i.id===id)||GX.get(id),linked=id=>IDX.get(S.links[id])||S.mine.find(i=>i.id===S.links[id]);
+const can=(i,w)=>i.who==='B'||i.who===w;
+const money=n=>'$'+n.toLocaleString('en-US'),price=i=>i.lo==null?'Price not found':i.lo===i.hi?money(i.lo):money(i.lo)+' to '+money(i.hi);
+
+// game pieces: one rack item per exported garment; its store and price come from the shop item it is linked to
+const HUE={khaki:'#b5a27a',cream:'#f0e6cc',navy:'#22304f',teal:'#23817f',olive:'#6b6b35',burgundy:'#6b1f2e',gold:'#c9a13b',silver:'#b9bec4',denim:'#4f7396',grey:'#888b8d',gray:'#888b8d',finish:'#888b8d',black:'#1e2022',white:'#f5f4f0',red:'#b32f2c',blue:'#2f62a6',green:'#3f7a4c',yellow:'#e8bf3b',orange:'#dc7230',purple:'#6d4d95',pink:'#e38dad',brown:'#6c4a32',beige:'#d8c8a6',tan:'#c3a276',lime:'#a3c43c',turquoise:'#3bb3ad',maroon:'#5f1f2b',violet:'#7f5fae'},hueOf=c=>HUE[c]||(self.CSS?.supports?.('color',c)?c:'#888888');
+// an opened folder: one card per garment, its colours as swatches, and the ways to wear it (tucked, hood up, backwards) in a list
+const diskCards=l=>{const items=new Map(),cards=new Map();
+ for(const k of l){const p=k.pieces[0];if(k.head||k.style){for(const q of k.pieces)cards.set(q.id,{k,p:q,cols:[[k.head?'As worn':'As exported','#888888',[['',q.id]]]]});continue}
+  if(k.item&&k.worn&&items.has(k.who+k.item)){items.get(k.who+k.item)[2].push([k.worn.replace(/_/g,' '),p.id]);continue}
+  const id=k.who+'|disk|'+p.draw,c=cards.get(id)||cards.set(id,{k,p,cols:[],seen:{}}).get(id),h=k.colour||'finish',n=c.seen[h]=(c.seen[h]||0)+1,col=[(k.colour||'Finish')+(n>1?' '+n:''),hueOf(h),[[k.worn?k.worn.replace(/_/g,' '):'',p.id]]];
+  c.cols.push(col);if(k.item&&!items.has(k.who+k.item))items.set(k.who+k.item,col)}
+ return[...cards].map(([id,{k,p,cols}])=>card(k,p,id,cols))};
+// with the game's catalog: only what the two can get, by its real name. A colour is [name, swatch, ways, price, shops, what comes with it]
+let BOOK=null,LOADED=false,DESC=new Map(),ITEM=new Map();const NOSHOP='Shop not known',TAKEN='Taken from people',EARN='Found or earned',HOWTO='People on the street wear these: knock one out and the piece is yours. Unknown NPC means nobody has pinned down who.',free=a=>a===TAKEN||a===EARN;
+const shopOf=(id,slot,who,name,tag,cols,x)=>{const ps=cols.map(c=>c[3]).filter(n=>n!=null),s=[...new Set(cols.flatMap(c=>c[4]))];return{id,slot,shape:'',game:1,disk:1,shop:1,named:1,who,name,tag,pack:'',link:null,hue:'',cols,areas:s.length?s:[NOSHOP],store:s[0]||NOSHOP,lo:ps.length?Math.min(...ps):null,hi:ps.length?Math.max(...ps):null,note:'',...x}};
+// what the 3D view leaves out: the game's records give these styles a hair ornament, or a dye, that the export has no model or color for
+const LACKS={'Rose High Twin Buns':'The rose color is','Lilac-Brown 90s Beachy Waves':'The lilac-brown color is','Black-Blonde Ombré Web Skullet':'The blonde dye is','Surgical Line Close Buzz Cut':'The ash-blonde dye is'};
+const shopCards=l=>{const out=[],cards=new Map(),items=new Map(),marks=new Map(),byItem=new Map(),at=n=>n.map(i=>BOOK.shops[i]);
+ for(const k of l){const p=k.pieces[0];if(k.style){marks.set(k.who+k.mark,p.id);continue}
+  if(k.head){for(const q of k.pieces)out.push({...card(k,q,q.id,[['As worn','#888888',[['',q.id]]]]),hid:1,name:/^Piercing /.test(q.label)?typeName(q.label):plainName(q.label),areas:['Already yours'],store:'Already yours',note:'',lo:0,hi:0,link:null});continue}
+  byItem.has(k.who+k.item)||byItem.set(k.who+k.item,p.id);const way=[k.worn.replace(/_/g,' '),p.id];
+  for(const[it,n,v,cost,s]of k.shop){const old=items.get(k.who+it);if(old){old[2].push(way);continue}
+   const name=n||typeName(p.label)+(+p.num?' '+p.num:''),id=k.who+'|disk|'+p.draw+'|'+(n||p.label+(p.num?' '+p.num:'')),c=cards.get(id)||cards.set(id,{k,p,name,cols:[]}).get(id),h=k.colour||famOf(v).toLowerCase()||'finish',col=[v||k.colour||'One design',hueOf(h),[way],cost??(free(at(s)[0])?0:null),at(s),[],at(s)[0]===TAKEN?BOOK.from?.[it]||'Unknown NPC':at(s)[0]===EARN?BOOK.from?.[it]||'How is not known':'',BOOK.sets?.[it]?.[0]];
+   c.cols.push(col);items.set(k.who+it,col)}}
+ for(const[id,{k,p,name,cols}]of cards)out.push(shopOf(id,p.slot,k.who,name,p.label+(p.num?' '+p.num:''),cols,{fit:p.fit}));
+ const cuts=new Map();
+ // g.f: the export of a barber's design (shaved lines, dyed patterns); without that file it is the plain cut
+ for(const g of BOOK.grooms){const own=g.f&&marks.get(g.w+g.f),ids=own?[own]:g.d.map(m=>marks.get(g.w+m));if(!ids.length||ids.some(x=>!x))continue;const id=g.w+'|disk|'+g.part+'|'+(own?g.f:g.part==='hair'?g.d[0]:g.d.join('+')),c=cuts.get(id)||cuts.set(id,{g,cols:[]}).get(id);
+  c.cols.push([g.n,'#888888',[['',ids[0]]],g.p,at(g.s),ids.slice(1).concat(g.x.map(x=>byItem.get(g.w+x)).filter(Boolean)),g.a||g.u])}
+ for(const[id,{g,cols}]of cuts){cols.sort((a,b)=>a[5].length-b[5].length||a[0].length-b[0].length);const w=DESC.get(g.d[0]);out.push(shopOf(id,g.part,g.w,cols[0][0],w.label.replace(/^(Hair|Beard)(?=[a-z])/,'$1 '),cols,{pick:1}))}
+ for(const p of SK){const t=p.shop;if(!t)continue;const on=(t.d||[]).map(m=>marks.get('L'+m)).filter(Boolean),name=t.n||`Tattoo ${p.name}`;out.push(shopOf(p.id,p.slot,t.w,name,t.look?'Full face':'Tattoo',[['One design','#888888',[['',p.id]],t.p,at(t.s),on,t.a]],{skin:1,set:t.look,dyed:t.c,named:t.n?1:0}))}
+ ITEM=items;return out};
+// the files say "shoes canvas", people say "Canvas shoes"
+const NOUN={tshirt:'T-shirt',tanktop:'tank top',necklacechain:'chain necklace',hatcap:'cap',bra:'bra'},WORDS={crewneck:'crew neck',vneck:'V-neck',hightop:'high-top'};
+const SAY={'sneakers shoes':'Sneakers','boots shoes':'Boots','sandals shoes':'Sandals','jeans shorts':'Jean shorts','jeans pants':'Jeans'};
+const plainName=l=>{const [a,...b]=l.toLowerCase().split(' '),t=[...b.map(x=>WORDS[x]||x),NOUN[a]||a].join(' ');return SAY[t]||t[0].toUpperCase()+t.slice(1)};
+const card=(k,p,id,cols)=>{const l=linked(id);return{id,slot:p.slot,shape:'',game:1,disk:k.disk,thumb:p.thumb,fit:p.fit,pack:k.disk?(k.head?'Default look':p.guess?'Best guess of the strands':''):k.name,tag:p.label+(p.num?' '+p.num:''),link:l,name:l?l.name:p.label+(p.num?' '+p.num:''),store:l?l.store:'Not linked to a store yet',areas:l?l.areas:['Store not linked'],lo:l?l.lo:null,hi:l?l.hi:null,who:k.who,hue:k.disk?'':(k.id.match(/__([a-z]+)(?:_\d+)?\.glb$/i)||[])[1]||'',cols:cols||[['As exported','#888888']],note:l?l.note:'Match it to a shop item on its closet card',est:1}};
+// what the 3D view calls the look that is worn: its colour and way
+const pidOf=(i,f)=>{const w=i.disk&&!i.skin&&(i.cols[f?.c||0]||i.cols[0])[2];return w?(w[f?.v||0]||w[0])[1]:i.id};
+// what its small picture shows: a hairstyle also has its scarf or headband on
+const picOf=(i,f)=>{const x=(i.cols[f?.c||0]||i.cols[0])[5];return[pidOf(i,f),...(i.pick&&x||[]).filter(q=>!q.endsWith('|style'))].join('>')};
+// a body with nothing on below (or, for Lucia, above) gets plain underwear; a folder without any keeps what it came with
+const cover=on=>{const has=(...s)=>on.some(x=>s.includes(x.i.slot)),pick=re=>GP.find(i=>i.disk&&i.who===S.who&&re.test(i.tag)),out=[];
+ if(!has('bot','full')){const i=on.some(x=>x.i.slot==='under'&&/^undies/i.test(x.i.tag))?null:pick(/^undies/i)||pick(/^shorts/i);if(i)out.push(pidOf(i))}
+ if(S.who==='L'&&!has('top','full','out')&&!on.some(x=>x.i.slot==='under'&&/^bra(?!celet)/i.test(x.i.tag))){const i=pick(/^bra(?!celet)/i)||pick(/^tanktop/i);if(i)out.push(pidOf(i))}
+ return out};
+// an old single import has no spare underwear to add: until it is dressed, or the folder is open, the drawn mannequin stands in
+const bare=()=>{const b=bodyOf();if(!b||b.disk)return false;const on=worn().filter(x=>x.i.game),has=(...s)=>on.some(x=>s.includes(x.i.slot)),un=re=>on.some(x=>x.i.slot==='under'&&re.test(x.i.tag));return!(has('bot','full')||un(/^undies/i))||S.who==='L'&&!(has('top','full','out')||un(/^bra(?!celet)/i))};
+const buildGP=()=>{TXT=new WeakMap();GP=(BOOK?shopCards(PK.filter(k=>k.disk)):diskCards(PK.filter(k=>k.disk&&k.style!=='brows'&&k.style!=='lashes'))).concat(PK.filter(k=>!k.disk).flatMap(k=>k.pieces.map(p=>card(k,p,p.id))),SK.filter(p=>!BOOK||!p.disk).map(p=>{const l=linked(p.id),t=`${p.slot==='make'?'Makeup':'Tattoo'}, ${p.area} ${p.name}`;return{id:p.id,slot:p.slot,shape:'',game:1,skin:1,disk:p.disk,thumb:p.thumb,pack:p.by?'Worn by '+p.by:'Skin picture',tag:t,link:l,name:l?l.name:t,store:l?l.store:'Not linked to a store yet',areas:l?l.areas:['Store not linked'],lo:l?l.lo:null,hi:l?l.hi:null,who:'B',cols:[['As exported','#888888']],note:l?l.note:'Match it to a shop item on its closet card',est:1}}));GX=new Map(GP.map(i=>[i.id,i]));nameInk()};
+// which shop items an exported piece could be: garment words, then colour. A guess to pick from, never applied by itself
+const flatten=s=>s.toLowerCase().replace(/[^a-z]+/g,''),COMMON=new Set(['the','and','with','vice','city','classic','basic','style']);
+const guess=i=>{if(i.skin)return[];const t=flatten(i.tag),h=i.hue.toLowerCase();if(!t)return[];
+ return BASE.filter(z=>z.slot===i.slot&&!z.dupe&&can(z,i.who)).map(z=>{const w=z.name.toLowerCase().split(/[^a-z]+/).filter(x=>x.length>2&&!COMMON.has(x)),n=w.filter(x=>t.includes(x)).join('').length,c=h&&z.cols.some(k=>k[0].toLowerCase().includes(h));return[n?n/(w.join('').length+t.length)+(c?.25:0):0,z]}).filter(x=>x[0]>.2).sort((a,b)=>b[0]-a[0]).filter((x,n,l)=>l.findIndex(y=>y[1].name===x[1].name)===n).slice(0,3).map(x=>x[1])};
+const tagOf=z=>`${z.name}, ${z.store}${z.lo==null?'':', '+price(z)}${z.who==='B'?'':z.who==='J'?', Jason':', Lucia'}`;
+const choices=()=>{const m=new Map();for(const z of BASE.concat(S.mine))if(z.slot===S.slot&&!z.dupe&&can(z,S.who)&&!m.has(tagOf(z)))m.set(tagOf(z),z.id);return m};
+const setPacks=async l=>{const b=await ask('catalog')||null,dr=[...new Set((b?b.grooms:[]).map(g=>g.d[0]))],ds=await Promise.all(dr.map(x=>ask('describe',x)));DESC=new Map(dr.map((x,n)=>[x,ds[n]]));BOOK=b;LOADED=true;PK=l.filter(k=>!k.skin);SK=l.filter(k=>k.skin);SPOT=null;buildGP();readSpots()};
+// filters: garment type (or the body part a tattoo sits on) and color family
+const FAM=[['Black',/black/],['White',/white|cream|ivory/],['Gray',/gr[ea]y|silver|charcoal/],['Brown',/brown|\btan\b|chocolate/],['Beige',/khaki|beige|sand/],['Red',/red\b|burgundy|maroon/],['Orange',/orange/],['Yellow',/yellow|gold/],['Green',/green|olive|lime/],['Teal',/teal|turquoise/],['Blue',/blue|navy|denim/],['Purple',/purple|violet/],['Pink',/pink/]];
+const FC=new Map(),famOf=n=>{let f=FC.get(n);if(f==null)FC.set(n,f=(FAM.find(f=>f[1].test(n.toLowerCase()))||[''])[0]);return f};
+const PARTS=['Face','Side or back of head','Whole head','Neck','Chest','Stomach','Upper back','Lower back','Left upper arm','Right upper arm','Left forearm','Right forearm','Left hand','Right hand','Hips','Left thigh','Right thigh','Left lower leg','Right lower leg','Left foot','Right foot','Several parts'];
+// the files say "Hat capcasual", people say "Caps"
+const TYPES={'Hat capcasual':'Caps','Hat caparmy':'Army caps','Hat flatcap':'Flat caps','Hat tophat':'Top hats','Hat beanie':'Beanies','Hat bucket':'Bucket hats','Hat campaign':'Campaign hats','Hat cowboy':'Cowboy hats','Hat fedora':'Fedoras','Hat uniform':'Uniform hats','Hat visor':'Visors','Hat sun':'Sun hats','Hat boater':'Boater hats','Bandana headband':'Headbands','Bandana pirate':'Bandanas','Headphones inner':'Earbuds','Headphones over':'Headphones','Helmet cycle':'Bike helmets','Helmet motor':'Motorcycle helmets','Helmet safety':'Hard hats','Helmet tactical':'Tactical helmets','Mask sdiving':'Diving masks','Mask snovelty':'Novelty masks','Mask srespirator':'Respirators','Mask ssurgical':'Surgical masks','Mask stactical':'Tactical masks','Wrap balaclava':'Balaclavas','Wrap bandana':'Bandanas','Wrap neckgaiter':'Neck gaiters','Teethaccs grills':'Grills',Towelshower:'Shower towels',Costumeanimal:'Animal costumes',Lingeriebodysuit:'Lingerie bodysuits','Fullbody bodysuit':'Bodysuits','Fullbody boilersuit':'Boiler suits','Fullbody romper':'Rompers','Dress jumpsuit':'Jumpsuits','Dress sun':'Sundresses','Dress tunic':'Tunics',Armortorsomilitary:'Body armor',Armortorsomotorcross:'Motocross armor','Undies swimming':'Swim briefs','Undies gstring':'G-strings','Undies thong':'Thongs','Gilet casual':'Vests','Bodychains jeweled':'Body chains','Fingernails natural':'Natural nails','Toenails natural':'Natural toenails','Rings assort':'Ring sets','Rings signet':'Signet rings','Glove ssports':'Sports gloves','Bodice bustier':'Bustiers','Bodice corset':'Corsets','Shoes flipflops':'Flip-flops','Shoes monk':'Monk straps','Shoes courts':'Court heels','Shoes oxford':'Oxfords','Shoes moccasin':'Moccasins','Shoes canvas':'Canvas shoes','Hair buzzcut':'Buzz cuts','Hair boxbraid':'Box braids','Hair dutchbraid':'Dutch braids','Hair frenchbraid':'French braids','Hair eartuck':'Tucked behind ears','Hair halfbun':'Half buns','Hair flattop':'Flat tops','Hair topknot':'Topknots','Hair fohawk':'Faux hawks','Hair flow':'Flowing',Mustachehorseshoe:'Horseshoe mustaches',Stubbleregular:'Stubble','Beard stubble':'Short beards','Beard stache':'Mustaches','Beard vandyke':'Van Dykes','Basebottoms tights':'Tights','Basetops tights':'Tight base layers','Pants leggings':'Leggings','Pants chinos':'Chinos','Shorts chinos':'Chino shorts','Pants jeans':'Jeans','Shorts hotpants':'Hot pants','Tshirt polo':'Polo shirts','Tshirt henley':'Henleys','Jacket blazer':'Blazers','Jacket cardigan':'Cardigans','Jacket shacket':'Shackets','Goggles tech':'Tech goggles'};
+const KINDS={Shades:'sunglasses',Specs:'glasses',Pants:'pants',Shorts:'shorts',Jacket:'jackets',Shirt:'shirts',Tshirt:'T-shirts',Tanktop:'tank tops',Sweatshirt:'sweatshirts',Hoodie:'hoodies',Basetops:'base layers',Basebottoms:'base layers',Skirt:'skirts',Dress:'dresses',Swimsuit:'swimsuits',Bra:'bras',Boots:'boots',Shoes:'',Hair:'',Beard:'beards',Bracelet:'bracelets',Necklace:'necklaces',Watch:'watches',Socks:'socks'};
+const PLAIN={crewneck:'crew neck',vneck:'V-neck',zipneck:'zip neck',crop:'cropped',cateye:'cat-eye',aviators:'aviator',motorcross:'motocross',kneehigh:'knee-high',disposable:'wristband',multi:'mixed',jeans:'denim',sport:'sports'};
+const TN=new Map(),typeName=t=>{let r=TN.get(t);if(r!=null)return r;const[a,b='']=t.split(' '),p=t.match(/^Piercing (?:inv|s)(brow|earlobes|nose|lip|upear)?(lt|rt)?(bar|hoop|stud|multi|dangle|drop)$/);
+ r=TYPES[t]||(p?`${{brow:'Eyebrow',earlobes:'Earlobe',nose:'Nose',lip:'Lip',upear:'Upper ear'}[p[1]]||'Ear'} ${p[3]==='multi'?'set':p[3]}${p[2]?p[2]==='lt'?', left':', right':''}`:a in KINDS&&b?`${PLAIN[b]||b} ${KINDS[a]}`.trim():t);r=r&&r[0].toUpperCase()+r.slice(1);TN.set(t,r);return r};
+const typeOf=i=>i.skin?i.spot||'':i.game?i.tag.replace(/ \d+$/,''):'';
+// tattoos are named after the body part they land on. SPOT.at: item to part, SPOT.same: whether two of them are in one spot
+let SPOT=null,SPOTW='';
+const nameInk=()=>{if(!SPOT)return;TXT=new WeakMap();const n={};for(const i of GP){const p=i.skin&&SPOT.at.get(i.id);if(!p)continue;i.spot=p;n[p]=(n[p]||0)+1;if(!i.link&&!i.named)i.name=p==='Several parts'?`Large tattoo ${n[p]}`:`${p} tattoo ${n[p]}`}};
+const readSpots=()=>{if(SPOT&&SPOTW===S.who||!SK.length)return false;const r=window.GameView?.spots?.(S.who);if(!r)return false;SPOT=r;SPOTW=S.who;nameInk();S.fit[S.who]=tidy(S.fit[S.who]);return true};
+// one tattoo to a spot, the one put on last; and what older looks hold of a place chosen by hand is left out: a tattoo sits where the game has it
+const tidy=f=>{const out={},ink=[];for(const[k,x]of Object.entries(f))out[k]=get(x.id)?.skin?{id:x.id,c:x.c||0,o:x.o??1}:x;for(const k of Object.keys(f).reverse())if(k.startsWith('tat:')){if(ink.some(z=>SPOT?.same(z,f[k].id)))delete out[k];else ink.push(f[k].id)}return out};
+// The game's own stances: name, clip and the moment of it. The hand-made values beside them serve an export without the clips.
+const STANCE={J:{Relaxed:['relaxed',1],Casual:['casual',1],Chatting:['chat_1',1],Unimpressed:['unenthused',1],'Checking the fit':['mirror',1],Walk:['walk',1]},L:{Relaxed:['relaxed',1],Confident:['bold',3],'In heels':['heels',1],Chatting:['chat_1',1],Unimpressed:['unenthused',1],'Checking the fit':['mirror',1],Walk:['walk',1]}};
+const gameP=(w,n)=>STANCE[w]?.[n]&&{on:1,name:n,...(POSE[n]||POSE.Relaxed),clip:STANCE[w][n][0],t:STANCE[w][n][1]};
+const poseOf=w=>{const p=S.pose[w];return p?.name?gameP(w,p.name)||p:gameP(w,'Relaxed')};
+const mineG=()=>PK.filter(k=>k.who===S.who);
+const bodyOf=()=>{const l=mineG().filter(k=>k.head);return l.find(k=>k.id===S.body[S.who])||l.find(k=>!k.dummy)||l[0]};
+
+// drawing: every shape is a flat fill plus one shared light-to-shadow pass
+const P=(d,c,x='')=>`<path d="${d}" fill="${c}" ${x}/><path d="${d}" fill="url(#sh)"/>`;
+const L=(d,c='#00131a55',w=1.6)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const body=w=>w==='J'?{s:60,w:45,h:46,a:21}:{s:47,w:32,h:47,a:16};
+const arm=(b,k,t)=>{const x0=150+k*(b.s-6),x1=150+k*(b.s+15),x2=150+k*(b.s+21);return t<1?`M${x0} 134L${x0+(x1-x0)*t} ${134+92*t}`:`M${x0} 134L${x1} 226L${x2} ${226+88*(t-1)}`};
+const sleeves=(b,t,c,e)=>[-1,1].map(k=>`<path d="${arm(b,k,t)}" fill="none" stroke="${c}" stroke-width="${b.a+e}" stroke-linejoin="round" stroke-linecap="butt"/>`+(k>0?`<path d="${arm(b,k,t)}" fill="none" stroke="#00131a" stroke-opacity=".2" stroke-width="${b.a+e}" stroke-linejoin="round"/>`:'')+`<circle cx="${150+k*(b.s-6)}" cy="134" r="${(b.a+e)/2}" fill="${c}"/>`).join('');
+const wid=(b,y)=>y<235?b.s-8+(b.w-b.s+8)*Math.max(0,(y-150)/85):b.w+(b.h-b.w)*Math.min(1,(y-235)/60);
+const torso=(b,y,e,n=16,dip=14,sh=b.s)=>{const a=wid(b,y)+e,m=b.w+e;let d=`M${150-n} 112Q150 ${112+dip*2} ${150+n} 112L${150+sh-4} 122Q${150+sh+4} 128 ${150+b.s-6+e} 156`;d+=y>235?`Q${150+m} 205 ${150+m} 235L${150+a} ${y}Q150 ${y+7} ${150-a} ${y}L${150-m} 235Q${150-m} 205 `:`L${150+a} ${y}Q150 ${y+6} ${150-a} ${y}L`;return d+`${150-b.s+6-e} 156Q${150-sh-4} 128 ${150-sh+4} 122Z`};
+const legs=(b,y,e,f=0,top=262)=>{const h=b.h+e,t=(y-318)/260,o=k=>150+k*(h-(h-42)*t+f),i=k=>150+k*(3+13*t-f*.6);return `M${150-b.w-e} ${top}L${150+b.w+e} ${top}L${150+h} 300L${o(1)} ${y}L${i(1)} ${y}L150 328L${i(-1)} ${y}L${o(-1)} ${y}L${150-h} 300Z`};
+const both=f=>f(-1)+f(1);
+let clip=0;
+const G2={
+cap:c=>P('M121 52Q121 22 150 22Q179 22 179 52Z',c)+P('M121 50Q150 42 190 54Q194 62 180 60Q150 50 121 56Z',c)+L('M150 22V46'),
+cowboy:c=>P('M124 46Q124 12 142 17Q150 23 158 17Q176 12 176 46Z',c)+P('M96 38Q110 52 150 50Q190 52 204 38Q196 64 150 62Q104 64 96 38Z',c)+L('M124 46Q150 53 176 46','#2a1a10',4),
+bandana:c=>P('M121 50Q121 25 150 25Q179 25 179 50Q150 38 121 50Z',c)+P('M177 44L196 50L188 56L194 66L176 52Z',c)+L('M132 36h2M146 32h2M160 34h2M168 41h2','#fff',3),
+ski:c=>P('M121 62Q121 24 150 24Q179 24 179 62Q178 98 164 112H136Q122 98 121 62Z',c)+`<rect x="130" y="54" width="40" height="13" rx="6" fill="#d9a77f"/>`,
+square:c=>`<rect x="125" y="55" width="22" height="14" rx="4" fill="${c}"/><rect x="153" y="55" width="22" height="14" rx="4" fill="${c}"/>`+L('M123 58H177',c,3)+L('M129 59l6 0M157 59l6 0','#ffffff99',2),
+round:c=>both(k=>`<ellipse cx="${150+k*13}" cy="62" rx="11" ry="9" fill="${c}" stroke="#241a14" stroke-width="2"/>`)+L('M147 60Q150 57 153 60','#241a14',2),
+aviator:c=>both(k=>`<path d="M${150+k*3} 55H${150+k*25}Q${150+k*26} 74 ${150+k*13} 74Q${150+k*4} 72 ${150+k*3} 55Z" fill="${c}" stroke="#d8b257" stroke-width="2"/>`),
+tee:(c,b)=>sleeves(b,.62,c,9)+P(torso(b,292,5),c)+L('M134 112Q150 140 166 112')+`<rect x="134" y="160" width="32" height="22" rx="11" fill="#fff" opacity=".28"/>`,
+tank:(c,b)=>P(torso(b,290,3,22,22,b.s-16),c)+L('M128 112Q150 158 172 112','#ffffff77',2),
+crop:(c,b)=>P(torso(b,212,2,21,18,b.s-14),c)+L(`M${150-b.w-4} 208Q150 214 ${150+b.w+4} 208`),
+halter:(c,b)=>P(`M140 110L146 110L150 132L154 110L160 110L${150+b.s-9} 162L${150+b.w+5} 212Q150 219 ${150-b.w-5} 212L${150-b.s+9} 162Z`,c),
+sweat:(c,b)=>sleeves(b,1.9,c,12)+P(torso(b,296,8),c)+L('M134 112Q150 140 166 112')+L(`M${150-b.h-4} 286Q150 293 ${150+b.h+4} 286`)+`<path d="M126 178H174M134 188H166" stroke="#c4473b" stroke-width="5" opacity=".7"/>`,
+hoodie:(c,b)=>sleeves(b,1.9,c,12)+P('M122 122Q124 96 150 100Q176 96 178 122Q150 150 122 122Z',c)+P(torso(b,296,8),c)+L('M150 128V298','#ffffffaa',2.5)+L('M142 126V158M158 126V158','#fff',2)+L('M122 280L132 250H168L178 280'),
+flannel:(c,b)=>{const id='k'+clip++,d=torso(b,298,7);let g='';for(let x=70;x<240;x+=20)g+=`M${x} 100V310`;for(let y=112;y<310;y+=20)g+=`M60 ${y}H240`;return sleeves(b,1.15,c,10)+`<clipPath id="${id}"><path d="${d}"/></clipPath>`+`<path d="${d}" fill="${c}"/><path clip-path="url(#${id})" d="${g}" stroke="#16181a" stroke-opacity=".6" stroke-width="7"/><path d="${d}" fill="url(#sh)"/>`+P('M132 108L150 132L138 142L126 114ZM168 108L150 132L162 142L174 114Z',c)+L('M150 134V300','#16181a',2)},
+aloha:(c,b)=>sleeves(b,.68,c,13)+P(torso(b,298,8),c)+[[118,170],[178,186],[126,226],[174,246],[134,276],[172,146]].map(([x,y])=>`<g transform="translate(${x} ${y})" fill="#fff2d0">${[0,72,144,216,288].map(r=>`<ellipse cy="-6" rx="3.6" ry="6" transform="rotate(${r})"/>`).join('')}<circle r="3" fill="#ff8b66"/></g>`).join('')+P('M132 108L150 136L136 146L126 114ZM168 108L150 136L164 146L174 114Z',c)+L('M150 138V300'),
+jacket:(c,b)=>sleeves(b,1.92,c,14)+both(k=>P(`M${150+k*17} 110L${150+k*(b.s-2)} 121Q${150+k*(b.s+8)} 130 ${150+k*(b.s+3)} 158L${150+k*(b.w+10)} 235L${150+k*(b.h+7)} 284H${150+k*20}Z`,c)+L(`M${150+k*26} 168H${150+k*(b.s-8)}V188H${150+k*26}Z`)+L(`M${150+k*22} 274H${150+k*(b.h+4)}`)+P(`M${150+k*14} 106L${150+k*34} 116L${150+k*20} 142Z`,c)),
+blazer:(c,b)=>sleeves(b,1.94,c,13)+both(k=>P(`M${150+k*16} 110L${150+k*(b.s)} 121Q${150+k*(b.s+8)} 130 ${150+k*(b.s+3)} 158L${150+k*(b.w+8)} 235L${150+k*(b.h+10)} 312Q${150+k*20} 316 ${150+k*8} 296L${150+k*3} 214Z`,c)+P(`M${150+k*15} 108L${150+k*34} 142L${150+k*27} 148L${150+k*3} 214Z`,c)+L(`M${150+k*22} 258H${150+k*42}`))+'<circle cx="146" cy="226" r="3" fill="#111"/>',
+};
+const seam=(y=300)=>L(`M150 266V326`)+L('M118 274Q122 290 110 294M182 274Q178 290 190 294');
+const trous=(y,e,f,x='')=>(c,b)=>P(legs(b,y,e,f),c)+seam()+x;
+Object.assign(G2,{
+pants:trous(576,4,0),skinny:trous(572,1,-5),flare:trous(582,2,13),wide:trous(582,8,9),
+jogger:(c,b)=>P(legs(b,562,7,-1),c)+seam()+L('M145 268V288M155 268V288','#fff',2)+both(k=>L(`M${150+k*18} 552H${150+k*42}`)),
+cargo:(c,b)=>P(legs(b,574,8,3),c)+seam()+both(k=>P(`M${150+k*30} 400H${150+k*52}V438H${150+k*30}Z`,c)+L(`M${150+k*30} 410H${150+k*52}`)),
+cuffed:(c,b)=>P(legs(b,562,5,1),c)+seam()+both(k=>P(`M${150+k*14} 548H${150+k*49}V564H${150+k*14}Z`,'#a9c3da')),
+shorts:trous(396,7,3),mini:trous(350,3,3),
+cutoff:(c,b)=>P(legs(b,348,3,2),c)+seam()+both(k=>L(`M${150+k*8} 350l${k*2} 6l${k*6} -5l${k*4} 7l${k*8} -7l${k*7} 6l${k*7} -6`,'#e6eef4',2.5)),
+cargoS:(c,b)=>P(legs(b,420,9,5),c)+[[122,320],[178,350],[118,390],[186,300],[172,400],[136,350]].map(([x,y],i)=>`<ellipse cx="${x}" cy="${y}" rx="9" ry="5" transform="rotate(${i*30} ${x} ${y})" fill="${i%2?'#3f4632':'#b3b08d'}" opacity=".7"/>`).join('')+seam(),
+skirt:(c,b)=>P(`M${150-b.w-3} 260H${150+b.w+3}L${150+b.h+12} 360Q150 370 ${150-b.h-12} 360Z`,c)+L('M126 280L120 360M174 280L180 360'),
+});
+const foot=(k,top,c,sole)=>P(`M${150+k*16} ${top}H${150+k*42}L${150+k*43} 580Q${150+k*62} 590 ${150+k*60} 604H${150+k*17}Z`,c)+`<path d="M${150+k*16} 601H${150+k*61}V608H${150+k*16}Z" fill="${sole}"/>`;
+const lace=(k,y)=>L(`M${150+k*22} ${y}H${150+k*37}M${150+k*23} ${y+7}H${150+k*39}`,'#ffffffcc',2.5);
+Object.assign(G2,{
+low:c=>both(k=>foot(k,574,c,'#fff')+lace(k,582)),high:c=>both(k=>foot(k,548,c,'#fff')+lace(k,560)+lace(k,576)),
+boot:c=>both(k=>foot(k,536,c,'#1b1714')+L(`M${150+k*18} 546H${150+k*40}`)),
+loafer:c=>both(k=>foot(k,582,c,'#1b1714')+L(`M${150+k*26} 591H${150+k*40}`,'#e0b13c',3)),
+slide:c=>both(k=>P(`M${150+k*17} 588Q${150+k*36} 576 ${150+k*56} 592L${150+k*56} 602H${150+k*17}Z`,c)+`<path d="M${150+k*14} 602H${150+k*62}V608H${150+k*14}Z" fill="#2c3336"/>`),
+thin:c=>L('M133 114Q150 176 167 114',c,3),thick:c=>L('M131 114Q150 184 169 114',c,7)+`<path d="M131 114Q150 184 169 114" fill="none" stroke="#0004" stroke-width="7" stroke-dasharray="2 5"/>`,
+watch:(c,b)=>{const x=150+b.s+20;return `<rect x="${x-b.a/2-2}" y="296" width="${b.a+4}" height="8" rx="2" fill="${c}"/><circle cx="${x}" cy="300" r="8" fill="${c}" stroke="#12302f" stroke-width="1.5"/><circle cx="${x}" cy="300" r="5" fill="#fff"/>`+L(`M${x} 300V296.500M${x} 300H${x+3}`,'#12302f',1.4)}
+});
+const doll=w=>{const b=body(w),c='#d9a77f';return both(k=>P(`M${150+k*18} 560H${150+k*38}L${150+k*41} 582Q${150+k*57} 592 ${150+k*56} 603H${150+k*18}Z`,c))+P(legs(b,572,0,-6,240),c)+sleeves(b,1.98,c,0)+both(k=>`<ellipse cx="${150+k*(b.s+23)}" cy="326" rx="${b.a/2}" ry="16" fill="${c}"/>`)+P(torso(b,292,0,13,0),c)+P('M137 88H163V118Q150 126 137 118Z',c)+P('M121 58Q121 26 150 26Q179 26 179 58Q178 88 150 98Q122 88 121 58Z',c)+L('M150 28V97M122 60Q150 68 178 60','#8a563655',1.5)+both(k=>L(`M${150+k*(b.s+5)} 226h${k*20}`,'#8a5636',2))};
+let lim=120,listed='';const INSET='Store outfits',FIL={type:'',col:'',src:'',shop:'',all:false};const srcOf=c=>free(c[4][0])?c[4][0]:c[7]?INSET:/magazine/i.test(c[6]||'')?'Magazine unlock':c[4].length?'Sold in shops':NOSHOP;
+// the filters look at one color at a time, so what is shown and put on is the color that was asked for; `but` leaves one filter out
+const okCol=(i,k,but)=>{const m=+$('max').value,p=i.shop?k[3]:i.lo;return(but==='col'||!FIL.col||!i.skin&&famOf(k[0])===FIL.col)&&(but==='src'||(!FIL.src||!!i.shop&&srcOf(k)===FIL.src)&&(!FIL.shop||!!i.shop&&k[4].includes(FIL.shop)))&&(!m||p!=null&&p<=m)};
+const wipe=q=>{FIL.type=FIL.col=FIL.src=FIL.shop=$('max').value='';FIL.all=false;if(q)$('q').value=''};
+const VB={hat:'92 6 116 100',eye:'112 40 76 44',top:'50 98 200 208',out:'50 98 200 222',bot:'82 252 136 340',shoe:'82 530 136 84',neck:'108 100 84 84',wrist:'184 276 68 48'};
+const piece=(i,c,w)=>(G2[i.shape]||(()=>''))(/^#[0-9a-f]{6}$/i.test(c)?c:'#888888',body(w));
+const ORDER=['hair','beard','make','nail','toe','under','sock','shoe','bot','top','full','neck','out','wrist','brace','ring','teeth','glove','ear','bag','eye','mask','hat','other'];
+// the same pieces listed head to toe
+const TOE=['hat','hair','eye','mask','beard','ear','pierce','make','teeth','neck','out','top','full','wrist','brace','ring','glove','nail','bag','bot','under','sock','shoe','toe','tat','other'];
+const worn=()=>ORDER.concat(Object.keys(S.fit[S.who]).filter(k=>!ORDER.includes(k))).map(s=>{const f=S.fit[S.who][s],i=f&&get(f.id);if(!i)return null;const c=i.cols[f.c]||i.cols[0];return{s,f,c,i:i.shop?{...i,name:i.pick?c[0]:i.name,lo:c[3],hi:c[3],areas:c[4].length?c[4]:[NOSHOP],store:c[4][0]||NOSHOP}:i}}).filter(Boolean).map((x,n,l)=>{const t=x.c[7];if(!t||!t[1]||x.c[3]!=null)return x;const first=l.findIndex(y=>y.c[7]&&y.c[3]==null&&y.c[7][0]===t[0]&&y.c[7][2]===t[2])===n;return{...x,i:{...x.i,lo:first?t[1]:0,hi:first?t[1]:0,inset:!first,note:first?`Price of the whole ${t[0]}`:`Comes with ${t[0]}`}}});
+
+// what there is to pay for, the cheapest way. A ready-made set is one line at its price: when a piece is only sold in it, or when it costs less than its worn pieces one by one.
+// So taking a piece off never makes the total go up, and the line names what else comes with the set
+const shopNamed=s=>BOOK?.shops.find(x=>x===s)||BOOK?.shops.find(x=>x.startsWith(s))||s,BITS=new WeakMap(),setBits=n=>{let m=BITS.get(GP);if(!m)BITS.set(GP,m=[]);if(!m[n]){const no=[];m[n]={p:bitsOf(n,no),no}}return m[n]};
+const buys=()=>{const w=worn();if(!BOOK)return w;const can=[];for(const[n,t]of SETS.entries()){if(t[1]!==S.who)continue;const{p,no}=setBits(n),on=p.map(([,f])=>w.find(x=>x.f.id===f.id&&x.f.c===f.c)).filter(Boolean),only=on.some(x=>x.c[3]==null),sum=on.reduce((a,x)=>a+(x.c[3]||0),0);if(on.length&&(only||t[3]<=sum))can.push({t,p,no,on,only,sum})}
+ let best=[],low=Infinity;for(let k=0;k<1<<Math.min(can.length,10);k++){const l=can.filter((_,n)=>k>>n&1),c=l.reduce((a,x)=>a+x.t[3],0)+w.reduce((a,x)=>a+(l.some(y=>y.on.includes(x))?0:x.c[3]??(can.some(y=>y.on.includes(x))?1e7:0)),0);if(c<low||c===low&&l.length&&!best.length){low=c;best=l}}
+ const had=new Set();return best.map(({t,p,no,on,only,sum})=>{const at=shopNamed(t[2]),bits=on.filter(x=>!had.has(x)),more=p.filter(([,f])=>!on.some(x=>x.f.id===f.id)).map(([i])=>i.name).concat(no);bits.forEach(x=>had.add(x));
+  return{c:['One design'],i:{id:'set|'+t[0],shop:1,whole:1,part:more.length,name:t[0],store:at,areas:[at],lo:t[3],hi:t[3],bits,note:bits.map(x=>x.i.name+(x.c[0]==='One design'?'':` (${x.c[0]})`)).join(', ')+(more.length?`. ${only?'Not all of this is sold singly':`One by one ${money(sum)}`}, so the price is for the whole outfit, which also has: ${more.join(', ')}`:'')}}}).concat(w.filter(x=>!had.has(x)))};
+// the shops come first, then people to take from, then whatever no guide has a shop for, and last what you own
+const LOST=[NOSHOP,'Area not found','Store not linked'],endOf=a=>a==='Already yours'?4:free(a)?2:LOST.includes(a)?3:1;
+// where a shop is, as far as the lists above say. They shorten some names ("Pearl House"), and some have the shop itself for an area
+const AREAS=new Map();for(const i of BASE)for(const a of i.areas)if(a!==i.store&&!/^(Area not found|Not sold in stores)$/.test(a))AREAS.set(i.store,(AREAS.get(i.store)||new Set).add(a));
+const areasOf=s=>[...AREAS.get(s)||AREAS.get(s.replace(/^The /,''))||AREAS.get([...AREAS.keys()].find(k=>s.startsWith(k+' ')))||[]];
+// choose one area per item, reusing areas the outfit already needs
+const route=()=>{let left=buys();const out=[];while(left.length){const n={};left.forEach(x=>x.i.areas.forEach(a=>n[a]=(n[a]||0)+(x.i.areas.length===1?10:1)));const a=Object.keys(n).sort((p,q)=>n[q]-n[p])[0];out.push([a,left.filter(x=>x.i.areas.includes(a))]);left=left.filter(x=>!x.i.areas.includes(a))}
+ // shops of one area stand together; a chain counts for an area you go to anyway, which then comes first in its list
+ const at=new Map(out.map(([a])=>[a,endOf(a)===1?areasOf(a):[]])),solo=new Set([...at.values()].filter(l=>l.length===1).flat());for(const x of out)x[2]=at.get(x[0]).sort((p,q)=>solo.has(q)-solo.has(p));
+ const near=out.map(x=>x[2][0]),key=x=>x[2][0]?near.indexOf(x[2][0]):99;return out.sort((p,q)=>endOf(p[0])-endOf(q[0])||key(p)-key(q))};
+const gotKey=x=>S.who+x.i.id+x.c[0];
+function totals(){const n=worn().length,w=buys(),k=w.filter(x=>x.i.lo!=null),lo=k.reduce((a,x)=>a+x.i.lo,0),hi=k.reduce((a,x)=>a+x.i.hi,0);return{n,miss:w.length-k.length,t:lo===hi?money(lo):money(lo)+' to '+money(hi)}}
+function drawFig(){
+ drawGame();
+ const inSet=new Set(buys().flatMap(x=>x.i.whole?x.i.bits.map(y=>y.s):[])),on=worn().sort((a,b)=>TOE.indexOf(a.i.slot)-TOE.indexOf(b.i.slot));patch($('on'),on.map(({i,f,c,s})=>`<span><button data-show="${esc(i.id)}" data-kind="${i.slot}" title="${esc(i.name)}" aria-label="Show ${esc(i.name)} on the shelf"><span class="p ${i.skin?'skin':''}">${i.game?i.disk?`<img data-pic="${esc(picOf(i,f))}" alt="">${ph(i.slot)}`:`<img src="${i.thumb}" alt="">`:!VB[i.slot]||!G2[i.shape]?`<i style="background:${esc(c[1])}"></i>`:`<svg viewBox="${VB[i.slot]}" aria-hidden="true">${piece(i,c[1],S.who)}</svg>`}</span><span class="k" aria-hidden="true">${slotName(i.slot)}</span><span class="n">${esc(i.name)}<small>${i.hid?'Owned':i.inset||inSet.has(s)?'In the outfit':free(i.store)?'Free':i.lo==null?'No price':price(i)}</small></span></button><button data-off="${esc(i.id)}" title="Take off" aria-label="Take off ${esc(i.name)}"><svg class="ic"><use href="#i-x"/></svg></button></span>`));hang($('on'),1);$('wopen').firstElementChild.textContent=on.length+' on';$('clear').setAttribute('aria-disabled',!on.length);
+ document.querySelectorAll('[data-who]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.who===S.who));$('undo').setAttribute('aria-disabled',!past.length)}
+// put a list of one-element HTML strings into el, touching only what changed, so pictures, scroll and keyboard focus stay put
+const patch=(el,l)=>{const old=el._h||[],a=document.activeElement,k=a!==el&&el.contains(a)&&Object.entries(a.dataset).filter(([n])=>n!=='c'||!a.dataset.tog).map(([n,v])=>`[data-${n}="${v.replace(/["\\]/g,'\\$&')}"]`).join(''),m=Math.min(old.length,l.length),at=k&&a.dataset.off?[...el.querySelectorAll('[data-off]')].indexOf(a):-1;let same=0;for(let n=0;n<m;n++)if(old[n]===l[n])same++;
+ if(!same||same*2<m)el.innerHTML=l.join('');else{const t=document.createElement('template');for(let n=0;n<m;n++)if(old[n]!==l[n]){t.innerHTML=l[n];el.children[n].replaceWith(t.content)}while(el.children.length>l.length)el.lastElementChild.remove();if(l.length>m)el.insertAdjacentHTML('beforeend',l.slice(m).join(''))}
+ el._h=l;if(k&&!a.isConnected){const x=[...el.querySelectorAll('[data-off]')];(el.querySelector(k)||(at>=0?x[at]||x.at(-1):null))?.focus({preventScroll:true})}};
+// pictures of the clothes are drawn when they scroll into view, and kept while the page is open
+const TH=new Map(),vis=new Set();
+const pull=m=>{const id=m.dataset.pic;if(m._p)return;m._p=1;ask('thumbOf',id,()=>m.isConnected&&vis.has(m)).then(u=>{m._p=0;if(u){TH.set(id,u);m.src=u;seen.unobserve(m);vis.delete(m)}else if(vis.has(m)&&!m._r){m._r=1;pull(m)}},()=>{m._p=0})};
+// for make-pics.js: every picture the page can ask for, the first color of each card first, then the other colors, then the other ways to wear it
+if(location.hash==='#pics')window.picList=()=>{const l=[[],[],[]];for(const i of GP)if(i.disk&&(!i.set||i.slot==='make'))i.cols.forEach((k,c)=>(!i.skin&&k[2]||[0]).forEach((_,v)=>l[v?2:c?1:0].push(picOf(i,{c,v}))));return BOOK?l.map(x=>[...new Set(x)]):null};
+const seen=new IntersectionObserver(l=>l.forEach(e=>{if(e.isIntersecting){vis.add(e.target);pull(e.target)}else vis.delete(e.target)}),{rootMargin:'200px'});
+const hang=(el,now)=>{for(const m of vis)if(!m.isConnected){vis.delete(m);seen.unobserve(m)}for(const m of el.querySelectorAll('img[data-pic]:not([src])')){const id=m.dataset.pic,u=TH.get(id)||window.GameView?.readyPic?.(id);if(u){if(!now)m.loading='lazy';m.src=u}else{seen.observe(m);if(now){vis.add(m);pull(m)}}}};
+// Small things are pictured on a dark or a cream pad, told apart by a dot at the top edge: the tile around takes the pad's color, and cream, which glares in dark mode, is toned down there.
+const PALE=new Map(),dot=Object.assign(document.createElement('canvas'),{width:1,height:1}).getContext('2d',{willReadFrequently:true});
+document.addEventListener('load',e=>{const m=e.target,id=m.dataset?.pic;if(!id)return;if(!PALE.has(id)){dot.clearRect(0,0,1,1);dot.drawImage(m,m.naturalWidth/10,8,1,1,0,0,1,1);const [r,g,b,o]=dot.getImageData(0,0,1,1).data;PALE.set(id,o<=250?'':r+g+b>600&&r-b<=40?'pale':r+g+b<260&&b>=r?'deep':'mid')}const p=PALE.get(id);if(p)m.classList.add(p)},true);
+document.addEventListener('error',e=>{const m=e.target;if(m.dataset?.pic&&(window.GameView?.badPic?.(m.dataset.pic)|TH.delete(m.dataset.pic))){m.removeAttribute('src');seen.observe(m)}},true);
+// a flat outline of the garment stands in until its picture is there
+const SIL={top:'tee',out:'jacket',bot:'pants',shoe:'low',hat:'cap',eye:'square',neck:'thin',wrist:'watch',under:'mini'};
+document.querySelector('defs').insertAdjacentHTML('beforeend',Object.entries(SIL).map(([k,g])=>`<symbol id="s-${k}" viewBox="${VB[k]||VB.bot}">${G2[g]('currentColor',body('J')).replace(/<path[^>]*url\(#sh\)[^>]*>/g,'')}</symbol>`).join(''));
+const ph=k=>SIL[k]?`<svg class="ph" aria-hidden="true"><use href="#s-${k}"/></svg>`:'';
+const who=()=>S.who==='J'?'Jason':'Lucia';
+// search: every word has to start a word of the item's name, type, colour, shop or wearer. "hats" finds "hat", "beanies" finds "beanie"
+let TXT=new WeakMap();const plainText=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/['’]/g,'');
+const ALIAS={hoody:'hoodie',tee:'t-shirt',tees:'t-shirt',tshirt:'t-shirt',tshirts:'t-shirt',trainers:'sneakers',earring:'piercing',earrings:'piercing',trousers:'pants',specs:'glasses',shades:'sunglasses'};
+const textOf=i=>{let t=TXT.get(i);if(!t){const c=i.skin?[]:i.cols;t=[plainText(' '+(i.pick?c.map(k=>k[0]).join(' '):i.name)),plainText(` ${slotName(i.slot)} ${typeName(typeOf(i))}`),plainText(` ${i.store} ${i.areas.join(' ')} ${i.tag||''} ${c.map(k=>k[0]+' '+famOf(k[0])).join(' ')} ${i.shop?[...new Set(i.cols.map(k=>k[6]||''))].join(' '):''}`)];TXT.set(i,t)}return t};
+const finder=q=>{const ws=plainText(q).split(/\s+/).filter(Boolean).map(w=>{const v=[w];if(ALIAS[w])v.push(ALIAS[w]);if(w.length>3&&/[^s]s$/.test(w)){v.push(w.slice(0,-1));if(/es$/.test(w))v.push(w.slice(0,-2));if(/ies$/.test(w))v.push(w.slice(0,-3)+'y')}return new RegExp('[^a-z0-9](?:'+v.map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')')});
+ return i=>{const[a,b,c]=textOf(i);let r=0;for(const w of ws){if(w.test(a))continue;if(w.test(b))r=Math.max(r,1);else if(w.test(c))r=2;else return -1}return r}};
+// a swatch from the colour's own name: one or two cloth tones, lighter or darker when the name says so
+// Designs whose dots would look the same get small pictures instead: hats, and any item with two colors that share a dot
+const ALIKE=new WeakMap(),alike=i=>{let r=ALIKE.get(i);if(r==null)ALIKE.set(i,r=!!i.disk&&!i.skin&&i.cols.length>1&&(i.slot==='hat'||new Set(i.cols.map(swatch)).size<i.cols.length));return r};
+const SWC=new Map(),swatch=k=>{const id=k[0]+k[1];let r=SWC.get(id);if(r)return r;const n=k[0].toLowerCase(),f=FAM.map(([a,re])=>[n.search(re),HUE[a.toLowerCase()]]).filter(x=>x[0]>=0).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+ let c=/^#888/.test(k[1])||f.length?f[0]||HUE.grey:k[1];if(HUE[n])c=HUE[n];if(/light|pale|faded|sky|baby|pastel/.test(n))c=`color-mix(in srgb,${c} 58%,#fff)`;else if(/dark|deep|midnight|navy/.test(n)&&!HUE[n])c=`color-mix(in srgb,${c} 60%,#000)`;
+ r=f.length>1&&f[1]!==f[0]?`linear-gradient(135deg,${c} 50%,${f[1]} 50%)`:c;SWC.set(id,r);return r};
+let shown=[];const WIDE=new Set();
+// favorites: pieces, and ready-made outfits as set|who|name. What the catalog no longer has is left out, not forgotten
+const OUTS=new Map(),outfitOf=id=>{if(!OUTS.size)SETS.forEach(([name,who,store,cost,,names],n)=>{const id=`set|${who}|${name}`;OUTS.set(id,{id,outfit:n,game:1,slot:'set',who,name,store,areas:[names],tag:'',cols:[],lo:cost,hi:cost})});return OUTS.get(id)};
+const kept=()=>Object.entries(S.fav).filter(([,v])=>v[0]).sort((a,b)=>b[1][0]-a[1][0]).map(([id])=>get(id)||outfitOf(id)).filter(Boolean);
+// the color it was kept in, by name, as its place in the list may change
+const keptCol=i=>{const v=S.fav[i.id];return!v?.[0]?-1:i.cols[v[2]]?.[0]===v[3]?v[2]:i.cols.findIndex(k=>k[0]===v[3])};
+const heart=(id,n)=>`<button class="fav" data-fav="${esc(id)}" aria-pressed="${!!S.fav[id]?.[0]}" title="Favorite" aria-label="Favorite ${n}"><svg class="ic" aria-hidden="true"><use href="#i-heart"/></svg></button>`;
+const putFav=(id,at,c,n)=>{say('');S.fav[id]=[at,Math.max(Date.now(),(S.fav[id]?.[1]||0)+1),c,n];if(!store())say('This browser has no room left to remember favorites.');drawRack()};
+const favor=(id,b)=>{const el=$('items'),was=S.fav[id],at=[...el.querySelectorAll('.fav')].indexOf(b),n=b.getAttribute('aria-label').replace('Favorite ','');
+ if(!was?.[0]){const c=+b.parentNode.querySelector('.pic')?.dataset.c||0;return putFav(id,Date.now(),c,get(id)?.cols[c]?.[0]||'')}
+ putFav(id,0,was[2],was[3]);if(S.slot!=='fav')return;
+ const l=[...el.querySelectorAll('.fav')];(l[at]||l.at(-1)||$('slots').querySelector('[data-slot=fav]')).focus({preventScroll:true});
+ say(`Removed "${n}" from favorites.`,'Undo',()=>{putFav(id,was[0],was[2],was[3]);[...document.querySelectorAll('#items .fav')].find(x=>x.dataset.fav===id)?.focus()})};
+const setOn=n=>{const p=BOOK?bitsOf(n):[];return SETS[n][1]===S.who&&p.length>0&&p.every(([i,f])=>{const x=fitOf(i);return x?.id===i.id&&x.c===f.c})};
+const setCard=i=>{const on=setOn(i.outfit),shelf=S.slot==='set';return`<article class="it${on?' on':''}"><button class="lay" aria-pressed="${on}" ${layOf(i.outfit)}<em>${on?'Wearing':'Wear'}</em></button>${heart(i.id,esc(i.name))}<span class="pr">${i.lo?money(i.lo):'Free'}</span><b>${esc(i.name)}</b><small>${esc(i.store)}</small><small>${shelf?esc(i.areas[0]):`Outfit, ${i.areas[0].split(', ').length} pieces`}</small>${shelf?`<button class="lnk" data-shop="${esc(i.store)}" data-for="${i.who}">More from ${esc(i.store)}</button>`:''}</article>`};
+const cardOf=(i,q,want)=>{if(i.outfit!=null)return setCard(i);const kc=S.slot==='fav'?keptCol(i):-1,okay=k=>okCol(i,k),fits=k=>okay(k)&&(!want||famOf(k[0])===want),f=fitOf(i),on=f&&f.id===i.id,named=q&&i.pick?i.cols.findIndex(k=>k[0].toLowerCase()===q):-1,pc=on?f.c:named>=0&&okay(i.cols[named])?named:kc>=0&&fits(i.cols[kc])?kc:[i.cols.findIndex(fits),i.cols.findIndex(okay),0].find(n=>n>=0),dots=i.cols.map((k,n)=>n).filter(n=>n===pc||okCol(i,i.cols[n],'col')),c=i.cols[pc]||i.cols[0],nm=esc(i.pick?c[0]:i.name),many=dots.length>5&&!WIDE.has(i.id);
+ const tag=t=>`<span class="pr${/^(No price|Price not)/.test(t)?' x':''}">${t}</span>`,cost=i.shop?tag(free(c[4][0])?'Free':c[3]!=null?money(c[3]):c[7]?.[1]?money(c[7][1])+' outfit':'No price'):i.game&&!i.link?'':tag(price(i)),shop=i.shop&&(free(c[4][0])?c[6]:c[4].length>2?c[4].length+' shops, such as '+(FIL.shop||c[4][0]):c[4].join(' or ')||NOSHOP),area=i.areas.length>2?i.areas.length+' areas':i.areas.join(' or ');
+ return `<article class="it ${on?'on':''} ${i.skin?'skin':''}"><button class="pic" data-tog="${esc(i.id)}" data-c="${pc}" aria-pressed="${!!on}" aria-label="Wear ${nm}">${i.game?i.disk?`<img data-pic="${esc(picOf(i,on?f:{c:pc}))}" alt=""${/^(pierce|ear|eye|make)$/.test(i.slot)?` class="near ${i.slot}"`:''}>${ph(i.slot)}`:`<img src="${i.thumb}" alt="" loading="lazy">`:!VB[i.slot]||!G2[i.shape]?`<i style="background:${esc(c[1])}"></i>`:`<svg viewBox="${VB[i.slot]}" aria-hidden="true">${piece(i,c[1],S.who)}</svg>`}<em>${on?'Wearing':'Wear'}</em></button>${heart(i.id,nm)}${cost}<b>${nm}</b>${i.shop?`<span class="by">${i.pick||c[0]==='One design'?'':`<small>${esc(c[0])}</small>`}<small${shop===NOSHOP?' class="nk"':''} title="${esc(c[4][0]===TAKEN?HOWTO:c[4].join(', '))}">${esc(shop)}</small>${i.slot==='tat'&&i.spot&&!i.name.startsWith(i.spot)?`<small>${i.spot}</small>`:''}</span>${i.pick&&dots.length>1?`<label class="sl">Style<select data-style="${esc(i.id)}">${dots.map(n=>`<option value="${n}" ${n===pc?'selected':''}>${esc(i.cols[n][0])}</option>`).join('')}</select></label>`:''}${c[6]&&!free(c[4][0])?`<small>${esc(c[6])}</small>`:''}${c[7]?`<small>Part of ${esc(c[7][0])}</small>`:''}${i.dyed?`<small>${i.dyed===1?'Its brow color may differ in the game':'Brow color matched by eye'}</small>`:''}${i.pick&&LACKS[c[0]]?`<small>${LACKS[c[0]]} not shown in 3D yet</small>`:''}`:i.game&&!i.link?'':`<small>${esc(i.store)}${area===i.store?'':', '+esc(area)}</small>`}${i.who==='B'&&!i.skin&&!i.any&&!i.shop?'<small>Character not confirmed</small>':''}${i.shop?'':i.game?`${i.link||i.pack&&i.pack!=='Skin picture'?`<small>${esc(i.link?i.tag+(i.pack?', ':''):'')}${esc(i.pack)}</small>`:''}${i.link?`<button data-unlink="${esc(i.id)}">Wrong item</button>`:`<details><summary>Match to a shop item</summary><input list="pick" data-link="${esc(i.id)}" aria-label="Shop item for ${esc(i.tag)}" placeholder="Which shop item is this?">${guess(i).map(z=>`<button class="gs" data-link2="${esc(i.id)}" data-to="${esc(z.id)}">Maybe: ${esc(z.name)}<br><small>${esc(z.store)}, ${price(z)}</small></button>`).join('')}</details>`}`:i.cols===NC||MULTI[i.slot]&&!i.wiki?'':i.est?'<small>Color is a guess</small>':i.cols.length<2?`<small>${esc(c[0])}</small>`:''}${dots.length>1&&!i.pick?`<div class="sw${alike(i)?' ims '+i.slot:''}">${dots.map((n,at)=>[i.cols[n],n,at]).map(([k,n,at])=>many&&at>(dots.indexOf(pc)>3?2:3)&&n!==pc?'':`<button data-wear="${esc(i.id)}" data-c="${n}" title="${esc(k[0])}" aria-label="${esc(i.name+' in '+k[0])}" aria-pressed="${!!on&&f.c===n}">${alike(i)?`<img data-pic="${esc(picOf(i,{c:n}))}" alt="">`:`<i style="background:${esc(swatch(k))}"></i>`}</button>`).join('')}${many?`<button class="plus" data-wide="${esc(i.id)}" aria-label="Show all ${dots.length} ${alike(i)?'designs':'colors'}">+${dots.length-4}</button>`:''}</div>`:''}${on&&i.disk&&c[2]?.length>1?`<label class="sl">Worn<select data-way="${esc(i.id)}">${c[2].map((w,n)=>`<option value="${n}" ${n===(f.v||0)?'selected':''}>${esc((w[0]||'Normal').replace(/ *\((ws|hh|cc)?\d+\)/,'').replace(/^./,x=>x.toUpperCase()))}</option>`).join('')}</select></label>`:''}${on&&i.skin&&!i.set?`<label class="sl">Strength<input type="range" data-sk="o" data-id="${esc(i.id)}" min="0.05" max="1" step="0.05" value="${f.o}"></label>`:''}${i.mine?`<button data-rm="${esc(i.id)}">Delete</button>`:''}</article>`};
+// the shelf is one stop for the Tab key: only the card last used can be tabbed into, arrow keys go from card to card
+let stop='',stopEl=null;const cards=()=>$('items').querySelectorAll(':scope>.it:not(.blank)'),mainOf=c=>c?.querySelector('.pic,.lay'),nameOf=c=>{const d=mainOf(c)?.dataset;return d?d.tog||'set'+d.set:''};
+const rove=c=>{if(!c&&stopEl?.isConnected&&nameOf(stopEl)===stop)return;if(!c){const l=[...cards()];c=l.find(x=>nameOf(x)===stop)||l[0]}if(c===stopEl)return;stopEl?.querySelectorAll('button,select,input,summary').forEach(x=>x.tabIndex=-1);c?.querySelectorAll('[tabindex]').forEach(x=>x.removeAttribute('tabindex'));stopEl=c||null;if(c)stop=nameOf(c)};
+$('items').addEventListener('focusin',e=>{const c=e.target.closest('.it');if(c)rove(c)});
+$('items').addEventListener('keydown',e=>{const c=e.target.closest('.it');if(!c||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey||!e.target.matches('button,summary'))return;let l=cards(),n=[...l].indexOf(c),k={ArrowRight:1,ArrowLeft:-1,Home:-n,End:l.length-1-n}[e.key];
+ if(/^Arrow(Up|Down)$/.test(e.key)){const w=getComputedStyle($('items')).gridTemplateColumns.split(' ').length;k=e.key==='ArrowUp'?-w:w;if(k>0&&n+k>=l.length&&$('more').hidden&&(n/w|0)<((l.length-1)/w|0))k=l.length-1-n}
+ if(k==null)return;e.preventDefault();if(n+k>=l.length&&!$('more').hidden){$('more').click();l=cards()}mainOf(l[n+k])?.focus()});
+let pickFor='';const small=matchMedia('(max-width:860px)');
+// the chosen category stays on screen, in the list or in the phone strip
+const inView=()=>{const n=$('slots'),b=n.querySelector('[aria-pressed=true]');if(!b)return;const r=b.getBoundingClientRect(),o=n.getBoundingClientRect();if(small.matches){const k=b.closest('.kinds');if(k&&(r.left<o.left||r.right>o.right))k.scrollLeft+=r.left-o.left-120}else if(r.top<o.top||r.bottom>o.bottom)n.scrollTop+=r.top-o.top-o.height/3};small.addEventListener('change',inView);
+function drawRack(){
+ const has=mineG().length>0,q=$('q').value.trim().toLowerCase(),m=+$('max').value;
+ const names={...SL,...XL},ok=(i,w=S.who)=>can(i,w)&&!i.dupe&&!i.hid&&(i.game||i.mine),full=new Map();for(const i of all())if(ok(i))full.set(i.slot,(full.get(i.slot)||0)+1);
+ if(BOOK)(S.kinds||={})[S.who]=[...full.keys()]; // so the list is right from the start next time
+ const fav=S.slot==='fav',sets=S.slot==='set',own=fav||sets,favs=kept().filter(i=>ok(i));if(!slotName(S.slot)||BOOK&&!own&&!full.has(S.slot))S.slot='top';
+ const wears=k=>Object.keys(S.fit[S.who]).some(z=>z===k||z.startsWith(k+':')),DOT='<i role="img" aria-label="wearing"></i>',drawers=GROUPS.map(([g,ks])=>[g,ks.filter(k=>BOOK?full.has(k):!S.kinds?.[S.who]||S.kinds[S.who].includes(k))]);for(const[g,ks]of drawers)if(ks.includes(S.slot)){openG=g;lastIn[g]=S.slot}
+ const vk=[S.who,S.slot,q,m,FIL.type,FIL.col,FIL.src,FIL.shop,FIL.all].join('|'),fresh=vk!==listed;if(fresh){listed=vk;lim=60}
+ const pf=has&&!BOOK||SK.some(p=>!p.disk)?S.who+S.slot+S.mine.length:'';if(pf!==pickFor){pickFor=pf;$('pick').innerHTML=pf?[...choices().keys()].map(k=>`<option value="${esc(k)}">`).join(''):''}
+ const nav=$('slots'),top=nav.scrollTop,side=nav.querySelector('.kinds')?.scrollLeft;
+ // types this character has nothing of are left out
+ patch(nav,drawers.map(([g,ks])=>`<button data-group="${g}" aria-expanded="${!own&&g===openG}">${g}${ks.some(wears)?DOT:''}</button>`).concat(`<button data-slot="set" data-sets="1" aria-pressed="${sets}">Outfits<small aria-hidden="true">${SETS.filter(x=>x[1]===S.who).length}</small></button>`,`<button data-slot="fav" aria-pressed="${fav}">Favorites<small aria-hidden="true">${favs.length||''}</small></button>`,'<span class="br"></span>','<div class="kinds">'+drawers.flatMap(([g,ks])=>ks.map(k=>`<button data-slot="${k}" class="kind${!own&&g===openG?' in':''}${full.has(k)?'':' no'}" aria-pressed="${!q&&!FIL.all&&S.slot===k}">${names[k]}${wears(k)?DOT:''}<small aria-hidden="true">${full.get(k)||''}</small></button>`)).join('')+'</div>'));nav.classList.toggle('all',!!q||FIL.all);$('items').classList.toggle('sets',sets);nav.scrollTop=top;nav.querySelector('.kinds').scrollLeft=side;$('shelf').textContent=FIL.all?FIL.shop:q&&!own?'Search':names[S.slot];$('q').placeholder=fav?'Search favorites':sets?'Search outfits':FIL.all?'Search this shop':'Search all';$('q').setAttribute('aria-label',fav?'Search favorites':sets?'Search outfits':'Search everything in the closet');
+ const wq=q.split(/\s+/).map(w=>famOf(w)).find(Boolean)||'',want=FIL.col||wq,rank=q?finder(q):null,rk=new Map();
+ const pool=(fav?favs:sets?SETS.map(([n,w])=>outfitOf(`set|${w}|${n}`)):all()).filter(i=>{const lo=fav&&i.shop?i.cols[Math.max(0,keptCol(i))][3]:i.lo;if(!ok(i)||m&&!(lo!=null&&lo<=m))return false;if(!q)return own||FIL.all||i.slot===S.slot;const r=rank(i);if(r<0)return false;rk.set(i,r*2+(i.slot===S.slot?0:1));return true});if(q)pool.sort((a,b)=>rk.get(a)-rk.get(b));else if(FIL.all){const o=GROUPS.flatMap(g=>g[1]);pool.sort((a,b)=>o.indexOf(a.slot)-o.indexOf(b.slot))}
+ const hit=i=>i.outfit!=null?!FIL.col&&!FIL.src&&(!FIL.shop||shopNamed(i.store)===FIL.shop)&&(!m||i.lo<=m):i.cols.some(c=>okCol(i,c)),inType=i=>!FIL.type||typeOf(i)===FIL.type,tally=(l,f)=>{const n=new Map();for(const i of l)for(const k of new Set(f(i)))if(k)n.set(k,(n.get(k)||0)+1);return n};
+ const nt=tally(pool.filter(hit),i=>[typeOf(i)]),typed=pool.filter(inType),nc=tally(typed,i=>i.skin?[]:i.cols.filter(c=>okCol(i,c,'col')).map(c=>famOf(c[0]))),bySrc=f=>tally(typed,i=>i.shop?i.cols.filter(c=>okCol(i,c,'src')).flatMap(f):[]),ns=bySrc(srcOf),nh=bySrc(c=>free(c[4][0])?[]:c[4]),ink=S.slot==='tat'&&!q&&!FIL.all;
+ const opts=(el,any,keys,n,v,say=x=>x)=>{if(v&&!keys.includes(v))keys.push(v);el.innerHTML=`<option value="">${any}</option>`+keys.map(k=>`<option value="${esc(k)}" ${k===v?'selected':''}>${esc(say(k))} (${n.get(k)||0})</option>`).join('');el.hidden=!v&&keys.length<2;el.className=v?'set':''};
+ opts($('ftype'),ink?'Any spot':'Any type',ink?PARTS.filter(p=>nt.has(p)):[...nt.keys()].sort((a,b)=>typeName(a).localeCompare(typeName(b))),nt,FIL.type,typeName);opts($('fcol'),'Any color',FAM.map(f=>f[0]).filter(k=>nc.has(k)),nc,FIL.col);opts($('fsrc'),'Any place',['Sold in shops',INSET,TAKEN,EARN,'Magazine unlock',NOSHOP].filter(k=>ns.has(k)),ns,FIL.src);
+ {const el=$('fsrc'),l=[...new Set([...nh.keys(),FIL.shop])].filter(Boolean).sort((a,b)=>a.localeCompare(b));if(l.length)el.insertAdjacentHTML('beforeend',`<optgroup label="One shop">${l.map(k=>`<option value="@${esc(k)}" ${k===FIL.shop?'selected':''}>${esc(k)} (${nh.get(k)||0})</option>`).join('')}</optgroup>`);if(FIL.shop)el.className='set';el.hidden=!FIL.src&&!FIL.shop&&ns.size+l.length<3}
+ $('max').className=m?'set':'';const cut=!!(FIL.type||FIL.col||FIL.src||FIL.shop||m);$('fclear').hidden=!cut;$('qclear').hidden=!q;
+ shown=pool.filter(i=>inType(i)&&hit(i));const l=shown,other=S.who==='J'?'L':'J',
+  // how many there would be: for the other one, or without the filters
+  seek=(w,bare)=>(fav?kept():sets?SETS.map(([n,w])=>outfitOf(`set|${w}|${n}`)):all()).filter(i=>ok(i,w)&&(q?rank(i)>=0:own||FIL.all||i.slot===S.slot)&&(bare||inType(i)&&hit(i))).length,
+  nothing=()=>{const word=`"${esc($('q').value.trim())}"`,hid=q&&cut?seek(S.who,1):0,ask2=q||FIL.all,near=ask2?seek(other):0,far=near||!q||!cut||hid?0:seek(other,1),n=near||far;
+   return `<div class="none"><p>${hid?`Your filters hide ${hid===1?'the one match':`all ${hid} matches`} for ${word}.`:q?`Nothing called ${word} ${fav?`in ${who()}'s favorites`:`${sets?'among the outfits ':''}for ${who()}`}.`:fav&&!cut?`Press the heart on any piece to keep it here for ${who()}.`:FIL.all?`Nothing from ${esc(FIL.shop)} for ${who()}.`:cut?`No ${thing} for ${who()} ${m&&!FIL.type&&!FIL.col&&!FIL.src&&!FIL.shop?'at this price':'with these filters'}.`:`No ${thing} for ${who()}.`}</p>${hid||cut&&!q?'<button data-wipe="f">Clear filters</button>':''}${n?`<button data-other="${other}"${far?' data-plain="1"':''}>Show ${n} for ${other==='J'?'Jason':'Lucia'}</button>`:''}${q?'<button data-wipe="q">Clear search</button>':''}</div>`}, thing=esc(names[S.slot].toLowerCase());
+ $('count').textContent=q?`${l.length} match${l.length===1?'':'es'} for ${who()}`:`${l.length}${FIL.shop?' from '+FIL.shop:''} for ${who()}`;$('more').hidden=l.length<=lim;
+ patch($('items'),!LOADED?Array(9).fill('<div class="it blank" aria-hidden="true"><div class="pic"></div><b>&nbsp;</b></div>'):l.length?l.slice(0,lim).map(i=>cardOf(i,q,want).replace(/<(button|select|input|summary)\b/g,'<$1 tabindex="-1"')):[nothing()]);if(fresh)stop='';rove();hang($('items'));
+ if(fresh){document.querySelector('.scroller').scrollTop=0;inView()}}
+// more cards by themselves near the end of the list
+new IntersectionObserver(e=>{if(e[0].isIntersecting&&!$('more').hidden)$('more').click()},{root:document.querySelector('.scroller'),rootMargin:'700px'}).observe($('more'));
+// open the shelf at a piece that is worn
+const reveal=(slot,id)=>{S.slot=slot;wipe(1);store();drawRack();if(!$('gfull').hidden)ask('focus',slot);const n=shown.findIndex(i=>i.id===id);if(n<0)return;if(n>=lim){lim=n+20;drawRack()}const c=$('items').children[n];{const o=document.querySelector('.scroller');o.scrollTop+=c.getBoundingClientRect().top-o.getBoundingClientRect().top-Math.max(0,(o.clientHeight-c.offsetHeight)/2)}c.classList.add('flash');setTimeout(()=>c.classList.remove('flash'),1100)};
+const thumb=({i,f,c})=>`<span class="th ${i.skin?'skin':''}">${i.game?i.disk?`<img data-pic="${esc(picOf(i,f))}" alt="">${ph(i.slot)}`:`<img src="${i.thumb}" alt="">`:!VB[i.slot]||!G2[i.shape]?`<i style="background:${esc(c[1])}"></i>`:`<svg viewBox="${VB[i.slot]}" aria-hidden="true">${piece(i,c[1],S.who)}</svg>`}</span>`;
+function drawList(){
+ const t=totals(),r=route(),buy=r.flatMap(x=>x[1]).filter(o=>!o.i.hid),got=buy.filter(o=>S.got[gotKey(o)]).length;$('sum').textContent=!t.n?'$0':t.miss===t.n?'No prices yet':t.t;$('tot').classList.toggle('none',!t.n);$('tot').lastElementChild.textContent=!t.n?'$0':t.miss===t.n?'':t.t;$('copy').hidden=$('card').hidden=!t.n;
+ $('up').lastElementChild.textContent='Back to '+who();$('sumnote').textContent=t.n?`${t.n} piece${t.n===1?'':'s'} for ${who()}${t.miss?`, ${t.miss} without a known price`:''}. ${!buy.length?'Nothing left to buy.':got===buy.length?'All bought.':got?`${got} of ${buy.length} bought.`:'Tick them off as you buy.'}`:`Put something on ${who()} and the shops to visit line up here.`;
+ patch($('stops'),r.map(([a,x,ar])=>{const own=a==='Already yours',end=endOf(a),done=x.every(o=>o.i.hid||S.got[gotKey(o)]);
+  return `<li class="${done?'done':''} ${end===3?'lost':''}"><div class="sign"><h3>${esc(a)}</h3>${end===3?'<p>No guide says where to buy these.</p>':ar[0]?`<p>${esc(ar[0])}${ar[1]?', also '+esc(ar.slice(1).join(', ')):''}</p>`:a===TAKEN?`<p>${HOWTO}</p>`:''}${end===1&&BOOK?.shops.includes(a)&&!/not known/.test(a)?`<button class="lnk" data-shop="${esc(a)}" data-for="${S.who}" aria-label="More from ${esc(a)}">More from this shop</button>`:''}</div><div>${own?`<details><summary>${x.length} piece${x.length===1?'':'s'}<svg class="ic" aria-hidden="true"><use href="#i-go"/></svg></summary>`:''}${x.map(o=>{const g=S.got[gotKey(o)],also=o.i.areas.filter(z=>z!==a),cost=o.i.hid?'Owned':o.i.inset?'In the outfit':free(o.i.store)||o.i.whole&&!o.i.lo?'Free':o.i.lo==null?'No price':price(o.i);return `<${o.i.hid?'div class="own"':`label class="${o.i.whole?'set':''}"`}>${o.i.hid?'':`<input type="checkbox" data-got="${esc(gotKey(o))}" ${g?'checked':''}>`}${o.i.whole?'':thumb(o)}<span class="t ${g?'got':''}"><b>${esc(o.i.name)}</b>${o.i.est||o.i.pick||o.c[0]==='One design'?'':', '+esc(o.c[0])}${free(a)&&o.c[6]?`<small>${esc(o.c[6])}</small>`:o.i.game&&!o.i.link&&!o.i.shop||o.i.store===a||also.includes(o.i.store)?'':`<small>${esc(o.i.store)}</small>`}${o.i.note?`<small>${esc(o.i.note)}</small>`:''}${also.length?`<small>Other branches: ${esc(also.join(', '))}</small>`:''}${o.i.whole?`<span class="bag">${o.i.bits.map(thumb).join('')}</span>`:''}</span><span class="cost${/^(Owned|No price|Price)/.test(cost)?' x':''}">${cost}</span></${o.i.hid?'div':'label'}>`}).join('')}${own?'</details>':''}</div></li>`}));hang($('stops'))}
+// pieces of a look that can be found now; without the folder open, the number it was saved with
+const sizeOf=l=>{const f=Object.values(l.fit);return f.filter(x=>get(x.id)).length||f.length};
+function drawLooks(){patch($('looks'),S.looks.length?S.looks.map((l,n)=>`<li>${/^data:image\/jpeg;base64,/.test(l.pic||'')?`<img src="${esc(l.pic)}" alt="">`:''}<span><b>${esc(l.name)}</b><br><small>${l.who==='J'?'Jason':'Lucia'}, ${sizeOf(l)} piece${sizeOf(l)===1?'':'s'}</small></span><button data-load="${n}" aria-label="Wear ${esc(l.name)}">Wear</button><button class="lnk" data-del="${n}" aria-label="Delete ${esc(l.name)}">Delete</button></li>`):['<li class="empty"><p>Nothing saved yet. Keep an outfit here and put it back on whenever you like.</p><button data-keep="1">Save what they are wearing</button></li>'.replace('they are',who()+' is')]);if(SIDE)drawSide()}
+const busy=on=>{document.querySelector('.view').classList.toggle('busy',on);$('gsay').classList.toggle('wait',on)};
+const backText=t=>{$('gback').lastElementChild.textContent=t};
+// what the 3D view needs to show these pieces: the garments, and what is drawn on the skin
+const idsOf=(on,b)=>[...new Set(on.filter(x=>x.i.game&&!x.i.skin).map(x=>pidOf(x.i,x.f)).concat(on.flatMap(x=>x.c[5]||[])))].concat(b&&b.disk?cover(on):[]),inkOf=on=>on.filter(x=>x.i.skin).map(x=>({id:x.i.id,o:x.f.o}));
+// side by side: SIDE.what is 'who' (the other of the two), 'same' (this look again) or a saved look. Only for this visit, nothing of it is saved
+let SIDE=null;
+const poseNamed=(w,n)=>n==='Custom'?poseOf(w):gameP(w,n)||(POSE[n]?{on:1,name:n,...POSE[n]}:{name:n});
+const besideNow=()=>{const l=S.looks.includes(SIDE.what)&&SIDE.what,same=SIDE.what==='same',w=l?l.who:same?S.who:S.who==='J'?'L':'J',own=poseOf(w),n=SIDE.pose[w]||(same?Object.keys(STANCE[w]).find(k=>k!==own.name):own.name);
+ // the page's own sums, with the other one put in its place for a moment
+ const was=[S.who,S.fit[w]];S.who=w;S.fit[w]=l?tidy(l.fit):was[1];try{const on=worn(),b=bodyOf();return{l,same,w,n,own,args:[w,b&&b.id,idsOf(on,b),poseNamed(w,n),inkOf(on)]}}finally{S.fit[w]=was[1];S.who=was[0]}};
+function drawSide(){
+ $('beside').hidden=!SIDE;$('gpair').setAttribute('aria-pressed',!!SIDE);if(!SIDE)return;
+ const{l,same,w,n,own,args}=besideNow(),me=SIDE.turn=(SIDE.turn||0)+1,name=w=>w==='J'?'Jason':'Lucia',opt=(v,t,on)=>`<option value="${v}"${on?' selected':''}>${esc(t)}</option>`,put=(el,h)=>{if(el._h!==h)el.innerHTML=el._h=h};
+ $('beside').firstElementChild.textContent='Next to '+name(S.who);
+ put($('bwhat'),opt('who',name(S.who==='J'?'L':'J'),!l&&!same)+opt('same','Same look',same)+(S.looks.length?`<optgroup label="Saved looks">${S.looks.map((x,i)=>opt(i,x.name,x===l)).join('')}</optgroup>`:''));
+ put($('bpose'),[...new Set([...(own.name==='Custom'?['Custom']:[]),...Object.keys(STANCE[w]),...Object.keys(POSE),'As exported'])].map(k=>opt(k,k==='As exported'?'Rest pose':k==='Custom'?'Own pose':k,k===n)).join(''));
+ $('bwhat').value=l?S.looks.indexOf(l):same?'same':'who';$('bpose').value=n;$('beside').classList.add('busy');
+ const s=SIDE,end=e=>{if(SIDE!==s||s.turn!==me)return;$('beside').classList.remove('busy');if(e)say('Could not show that beside them: '+(e.message||e))};ask('beside',...args).then(()=>end(),end)}
+$('gpair').onclick=()=>{const b=$('gback').textContent.trim();if(SIDE){if(SIDE.from===S.who)backText(SIDE.back);SIDE=null;ask('beside',null)}else SIDE={what:'who',pose:{},from:S.who,back:b};drawSide()};
+$('bout').onclick=()=>{$('gpair').click();$('gpair').focus()};
+$('bwhat').onchange=e=>{const v=e.target.value;SIDE.what=S.looks[v]||v;drawSide()};
+$('bpose').onchange=e=>{SIDE.pose[besideNow().w]=e.target.value;drawSide()};
+let drawn='',view='',inked='',soon=0;
+// all that a picture of the outfit shows, by name (for the last seen one, put up until the live one is ready)
+const signOf=()=>SIDE?'':JSON.stringify([S.who,S.fit[S.who],S.body[S.who],S.pose[S.who]||'',S.light,S.set,S.alive??1]);
+function drawGame(){
+ const has=mineG(),b=bodyOf(),w=S.who==='J'?'Jason':'Lucia';
+ $('gback').hidden=$('gfull').hidden=$('gphoto').hidden=$('gpair').hidden=$('gspin').hidden=$('pose').hidden=$('glight').hidden=$('gset').hidden=!has.length||bare();
+ if(!has.length||!window.GameView)return;
+ ask('recall',S.who);setTimeout(drawSide);const v=S.who+(b&&b.id);if(v!==view){view=v;backText('See back');drawPose()}
+ const on=worn(),g=on.filter(x=>x.i.game&&!x.i.skin),flat=on.filter(x=>!x.i.game&&!MULTI[x.i.slot]).length,lay=inkOf(on),odd=b?g.filter(x=>x.i.fit&&b.fit&&x.i.fit!==b.fit).length:0;
+ const note=[flat?`${flat} piece${flat===1?' has':'s have'} no 3D model yet, so ${flat===1?"it isn't":"they aren't"} shown.`:'',odd?`${odd} piece${odd===1?' is':'s are'} cut for a different body and may not line up.`:''].filter(Boolean).join(' ');
+ const ids=idsOf(on,b),key=S.who+(b&&b.id)+ids.join();const lk=JSON.stringify(lay),miss=l=>l&&l.length?' A tattoo or makeup is not shown on this body.':'';if(key===drawn){$('gsay').textContent=note;if(lk!==inked){inked=lk;ask('applySkin',lay).then(l=>{if(drawn===key)$('gsay').textContent=note+miss(l)})}return}drawn=key;inked=lk;
+ $('gsay').textContent='Loading clothes…';busy(true);
+ ask('show',S.who,b&&b.id,ids,poseOf(S.who),lay).then(l=>{if(drawn===key){busy(false);$('gsay').textContent=note+miss(l);if(readSpots())draw();for(const m of vis)pull(m);clearTimeout(soon);soon=setTimeout(()=>{const me=S.who;if(SIDE)return;let a;S.who=me==='J'?'L':'J';try{const b=bodyOf();a=b&&[S.who,b.id,idsOf(worn(),b)]}finally{S.who=me}if(a)ask('prepare',...a)},small.matches?15000:4000)}},e=>{if(drawn===key){busy(false);drawn='';$('gsay').textContent='Could not show that: '+(e&&e.message||e)}})}
+function draw(){readSpots();drawFig();drawRack();drawList();drawLooks()}
+// a message stays five seconds, longer while it is pointed at or focused, over the person when they are in sight
+let hush;const MSG=$('msg'),linger=()=>{clearTimeout(hush);if(MSG.textContent)hush=setTimeout(()=>MSG.matches(':hover')||MSG.contains(document.activeElement)?linger():say(''),5000)};
+const place=()=>{if(!MSG.textContent)return;const v=document.querySelector('.view').getBoundingClientRect(),w=document.querySelector('.wear.open')?.getBoundingClientRect().right||0,x=Math.max(v.left,w),b=$('beside').offsetHeight,seen=v.bottom<=innerHeight&&v.bottom-b-MSG.offsetHeight>80;MSG.style.cssText=seen?`left:${x+12}px;right:auto;bottom:${innerHeight-v.bottom+b+12}px;max-width:${Math.min(400,v.right-x-24)}px`:ROOMY.matches?'left:auto;right:16px;bottom:16px':''};
+const say=(t,label,fn)=>{MSG.textContent=t;if(label){const b=document.createElement('button');b.textContent=label;if(label==='Undo'){b.title='Undo (Ctrl+Z)';b.setAttribute('aria-keyshortcuts','Control+Z')}b.onclick=()=>{say('');fn()};MSG.append(b)}place();linger()};
+MSG.addEventListener('pointerleave',linger);MSG.addEventListener('focusout',linger);addEventListener('scroll',place,{passive:true});addEventListener('resize',place);
+// what an action did to the outfit, in words
+const some=l=>{const o=['top','out','full','bot','shoe'],n=[...l].sort((p,q)=>(o.indexOf(p.i.slot)+9)%9-(o.indexOf(q.i.slot)+9)%9).map(x=>x.i.name),k=n.length>3?[...n.slice(0,2),`${n.length-2} more`]:n;return k.length>1?k.slice(0,-1).join(', ')+' and '+k.at(-1):k[0]},wholes=()=>buys().filter(x=>x.i.whole&&!x.i.part).map(x=>x.i);
+const told=(a,b,sets=[])=>{const id=l=>new Set(l.map(x=>x.f.id)),A=id(a),B=id(b),on=b.filter(x=>!A.has(x.f.id)),off=a.filter(x=>!B.has(x.f.id)),was=x=>a.find(y=>y.f.id===x.f.id),dye=b.filter(x=>was(x)&&was(x).f.c!==x.f.c),way=b.find(x=>was(x)&&(was(x).f.v||0)!==(x.f.v||0)),spot=on.length===1&&on[0].i.slot==='tat'&&on[0].i.spot,at=!spot||on[0].i.name.startsWith(spot)?'':spot==='Several parts'?' on several parts':` on the ${spot.toLowerCase()}`;
+ const t=on.length?`Wearing ${some(on)}${at}${off.length&&!small.matches?` instead of ${some(off)}`:''}.`:off.length?b.length?`Took off ${some(off)}.`:'Took everything off.':dye.length?dye[0].i.pick?`Wearing ${some(dye)}.`:`${dye[0].i.name} is now ${dye[0].c[0]}.`:way?`Changed how ${way.i.name} is worn.`:'';
+ const now=buys().filter(x=>x.i.whole),cut=b.length&&sets.find(s=>!now.some(x=>x.i.id===s.id&&!x.i.part));return t+(cut?now.some(x=>x.i.id===cut.id)?` The rest still costs ${money(cut.lo)}, the price of the whole outfit.`:' The rest is now priced one by one.':'')};
+// the pages below: each is a step in the browser's history, so its Back returns to the person too, with the focus on what led away
+const PAGE={list:'tot',saved:'looksgo'};let here=history.state,then=null;
+// (an open panel is a step too, on a phone: whatever comes next takes its place)
+const step=(s,how)=>{if(here?.pop&&s.pop){s={...s,pop:0};how='replaceState'}history[how](s,'');here=s},arrive=id=>{const h=$(id).querySelector('h2');h.scrollIntoView();$(id).scrollIntoView();h.focus({preventScroll:true})};
+const go=id=>{if(here?.at!==id)step({...here,at:id},here?.at?'replaceState':'pushState');arrive(id)};
+const land=was=>{const f=then,b=$(PAGE[was]);then=null;scrollTo(0,0);if(f)f();else if(was)(b.checkVisibility()?b:$('home')).focus({preventScroll:true})};
+const home=f=>{then=f;here?.at?history.back():land()};
+addEventListener('popstate',e=>{const was=here;here=e.state;if(here?.at)return arrive(here.at);if(was?.at||then)land(was?.at);if(was?.sets&&!here?.sets&&S.slot==='set'){S.slot=was.sets;store();drawRack();$('slots').querySelector('[data-sets]').focus()}});
+{const o=new IntersectionObserver(l=>{for(const e of l){const b=$(PAGE[e.target.id]);e.isIntersecting?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current')}},{rootMargin:'-40% 0px -60%'});for(const k in PAGE)o.observe($(k))}
+if(here?.pop)step({...here,pop:0},'replaceState');
+addEventListener('popstate',()=>{if(small.matches)for(const x of document.querySelectorAll('.menu[open]'))x.open=false});
+document.addEventListener('toggle',e=>{if(e.target.matches?.('.menu'))setTimeout(()=>{const on=small.matches&&document.querySelector('.menu[open]');if(on&&!here?.pop)step({...here,pop:1},'pushState');else if(!on&&here?.pop)history.back()})},true);
+// while the phone's keyboard is up the results have the whole room; the person is back when it goes. (Late, so that a tap on a card lands on it.)
+{const v=self.visualViewport,on=()=>document.body.classList.contains('seek');let picked=null,low=0,late;
+$('q').addEventListener('focus',()=>{clearTimeout(late);low=v?.height;if(small.matches){scrollTo(0,0);document.body.classList.add('seek')}});
+$('q').addEventListener('blur',()=>{late=setTimeout(()=>{document.body.classList.remove('seek');picked?.scrollIntoView({block:'nearest'});picked=null},200)});
+$('items').addEventListener('click',e=>{const n=on()?[...$('items').children].indexOf(e.target.closest('.it')):-1;if(n>=0)setTimeout(()=>picked=$('items').children[n])},true);
+v?.addEventListener('resize',()=>{low=Math.min(low,v.height);if(on()&&v.height>low+120)$('q').blur()});
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter'&&on())$('q').blur()})}
+const keep=()=>{past.push(JSON.stringify({who:S.who,fit:S.fit,mine:S.mine}));if(past.length>50)past.shift()};
+// (on a phone, something new to see brings the view back to where it was before a swipe turned it; a mouse zoom is meant, and stays)
+const edit=(f,t)=>{const a=worn(),sets=wholes(),w=S.who;keep();f();store();draw();const b=worn(),m=t?t(b):w===S.who?told(a,b,sets):'';m?undoable(m):say('');if(small.matches&&w===S.who&&b.some(x=>!a.some(y=>y.i.id===x.i.id)))ask('reframe')};
+// a ready-made set can have two pieces of one type, like a shirt over a tank: the one under is kept as slot:id
+const fitOf=i=>{const f=S.fit[S.who],x=f[fk(i)];return x&&x.id===i.id?x:f[i.slot+':'+i.id]};
+const bareOf=(f,...s)=>{for(const k in f)if(s.includes(k.split(':')[0]))delete f[k]};
+const undoable=(t,b=document.activeElement)=>{const was=past.at(-1),box=b?.closest?.('#items,#on,#sets,#looks'),key=box&&Object.entries(b.dataset)[0];say(t,'Undo',()=>{if(past.at(-1)!==was)return say('You changed more since then. Use Undo beside the outfit.');
+ const back=()=>(b?.isConnected&&b!==document.body?b:key&&[...box.querySelectorAll(`[data-${key[0]}]`)].find(x=>x.dataset[key[0]]===key[1])||$('undo')).focus({preventScroll:true});back();$('undo').click();if(document.activeElement===document.body)back()})};
+const wear=(id,c)=>{const i=get(id),off=/^skin/.test(id)?worn().filter(x=>x.i.slot==='tat'&&x.i.id!==id&&SPOT?.same(x.i.id,id)):[];edit(()=>{const f=S.fit[S.who],in2=!MULTI[i.slot]&&f[i.slot+':'+i.id];if(in2){in2.c=c;return}if(i.slot==='full')bareOf(f,'top','bot');else if(i.slot==='top'||i.slot==='bot')delete f.full;if(!MULTI[i.slot])bareOf(f,i.slot);for(const x of off)delete f[x.s];f[fk(i)]={id,c,...(i.skin?{o:1}:{})}});
+ // a tattoo that cannot be seen from this side: the view turns to it, once the right person stands there and the view is at rest
+ if(i.slot==='tat'&&i.spot){const w=S.who,turn=(n,late)=>{if(n&&document.querySelector('.view').classList.contains('busy'))return setTimeout(turn,150,n-1,1);if(late)return setTimeout(turn,600,0);if(S.who!==w||!fitOf(i)||$('gback').hidden)return;ask('seeInk',i.id).then(t=>{if(t!=null)backText(Math.abs(t)>90?'See front':'See back')})};turn(80)}};
+const link=(id,to)=>{if(to)S.links[id]=to;else delete S.links[id];store();buildGP();draw()};
+$('more').onclick=()=>{lim+=240;drawRack()};
+const toShelf=()=>$('items').querySelector('.pic')?.focus({preventScroll:true});
+document.addEventListener('click',e=>{for(const x of document.querySelectorAll('.menu[open]'))if(!e.composedPath().includes(x)&&!(ROOMY.matches&&x.closest('.tools')&&e.target.closest('.view,#gfull,#gback,#gspin,#gphoto')))x.open=false;const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.who){if(d.who!==S.who)say('');S.who=d.who;store();draw()}
+ else if(d.slot){if(d.sets&&S.slot!=='set'&&!here?.sets)step({sets:S.slot},here?.at?'replaceState':'pushState');S.slot=d.slot;wipe(1);store();drawRack();if(!$('gfull').hidden)ask('focus',d.slot)}
+ // a group opens where you last were in it, else at something you wear, else at its first kind
+ else if(d.group){const l=[...$('slots').querySelectorAll('.kind')].filter(x=>GROUPS.find(g=>g[0]===d.group)[1].includes(x.dataset.slot));if(!l.some(x=>x.matches('[aria-pressed=true]')))(l.find(x=>x.dataset.slot===lastIn[d.group])||l.find(x=>x.querySelector('i'))||l[0])?.click()}
+ else if(d.show)reveal(d.kind,d.show)
+ else if(d.wipe)$(d.wipe==='q'?'qclear':'fclear').click()
+ else if(d.other){S.who=d.other;if(d.plain)wipe();say('');store();draw();toShelf()}
+ else if(d.shop){S.who=d.for;if(/^(fav|set)$/.test(S.slot))S.slot='top';wipe(1);FIL.shop=shopNamed(d.shop);FIL.all=true;say('');store();draw();scrollTo(0,0);toShelf()}
+ else if(d.fav)favor(d.fav,b)
+ else if(d.wide){rove(b.closest('.it'));const sw=()=>[...stopEl.querySelectorAll('[data-wear]')],had=sw().map(x=>x.dataset.c);WIDE.add(d.wide);drawRack();sw().find(x=>!had.includes(x.dataset.c))?.focus({preventScroll:true})}
+ else if(d.off)edit(()=>{const f=S.fit[S.who];for(const k in f)if(f[k].id===d.off)delete f[k]}),b.isConnected||$('on').contains(document.activeElement)||$('undo').focus({preventScroll:true})
+ else if(d.link2)link(d.link2,d.to)
+ else if(d.unlink)link(d.unlink,'')
+ else if(d.wear)wear(d.wear,+d.c)
+ else if(d.tog){const i=get(d.tog),f=fitOf(i);f&&f.id===i.id?edit(()=>{const o=S.fit[S.who];for(const k in o)if(o[k]===f)delete o[k]}):wear(i.id,+d.c||0)}
+ else if(d.rm){const n=[...cards()].indexOf(b.closest('.it'));edit(()=>{mark(d.rm,true);S.mine=S.mine.filter(i=>i.id!==d.rm);for(const w of 'JL')for(const s in S.fit[w])if(S.fit[w][s].id===d.rm)delete S.fit[w][s]},(n=>()=>`Deleted "${n}".`)(get(d.rm)?.name));const l=cards();(mainOf(l[Math.min(n,l.length-1)])||$('q')).focus({preventScroll:true})}
+ else if(d.load){const l=S.looks[+d.load];edit(()=>{S.who=l.who;S.fit[l.who]=tidy(JSON.parse(JSON.stringify(l.fit)))});home(()=>$('looksgo').focus({preventScroll:true}));const no=Object.values(l.fit).filter(f=>!get(f.id)).length;undoable(no?`${no} piece${no===1?' of this look is':'s of this look are'} no longer in the closet.`:`${who()} is wearing "${l.name}".`)}
+ else if(d.keep)home(()=>setTimeout(()=>{$('sav').open=true;$('lname').focus({preventScroll:true})}))
+ else if(d.set)wearSet(+d.set)
+ else if(d.del){const n=+d.del,[l]=S.looks.splice(n,1);mark(lookKey(l),true);store();drawLooks();{const l=$('looks').querySelectorAll('[data-del]');(l[n]||l[n-1]||$('saved').querySelector('h2')).focus({preventScroll:true})}say(`Deleted "${l.name}".`,'Undo',()=>{mark(lookKey(l),false);S.looks.splice(n,0,l);store();drawLooks();$('looks').querySelector(`[data-del="${n}"]`)?.focus()})}
+});
+$('undo').onclick=()=>{if(!past.length)return;const a=worn(),w=S.who,o=JSON.parse(past.pop()),have=new Set(S.mine.map(i=>i.id));for(const i of o.mine)if(!have.has(i.id)){mark(i.id,false);S.mine.push(i)}S.who=o.who;S.fit=o.fit;store();draw();say(w===S.who?(m=>small.matches||m.length>60?'Undone.':`Undone. ${m}`.trim())(told(a,worn())):`Undone. Back to ${who()}.`)};
+$('clear').onclick=()=>{if(worn().length)edit(()=>{S.fit[S.who]={}})};
+$('rand').onclick=()=>edit(()=>{const f={};for(const k in S.fit[S.who])if(k.includes(':')&&MULTI[k.split(':')[0]])f[k]=S.fit[S.who][k];for(const s in SL){if(MULTI[s])continue;const l=all().filter(i=>i.slot===s&&!i.hid&&can(i,S.who)&&i.game);if(!l.length||(!['top','bot','shoe'].includes(s)&&Math.random()<.5))continue;const i=l[Math.random()*l.length|0];f[s]={id:i.id,c:Math.random()*i.cols.length|0}}S.fit[S.who]=f},b=>`New outfit: ${some(b.filter(x=>!MULTI[x.i.slot]))}.`);
+// the clothes come with the site: fetched once when the page opens
+const stuck=(h,p)=>{busy(false);$('gsay').textContent='';$('start').querySelector('h2').textContent=h;$('start').querySelector('p').textContent=p;$('start').hidden=false};
+const openCloset=async()=>{$('start').hidden=true;busy(true);$('gsay').textContent='Loading clothes…';
+ try{await GameView.openClothes(t=>{$('gsay').textContent=t+'…'});await setPacks(await GameView.packs());drawn='';
+  for(const w of 'JL'){const k=PK.find(x=>x.head&&x.who===w);if(!k)continue;S.body[w]=k.id;if(!Object.values(S.fit[w]).some(f=>GX.has(f.id))){S.fit[w]={};k.pieces.forEach(p=>{S.fit[w][p.slot]||={id:p.id,c:0}})}S.fit[w]=tidy(S.fit[w])}
+  store();document.body.classList.remove('wait');draw();store()}
+ catch(x){console.error(x);const none=await fetch('clothes/closet.json').then(r=>r.json()).then(j=>!Object.values(j.dirs||{}).some(l=>l.length),()=>false);if(none)return location.replace('setup.html');stuck("The clothes didn't load",'Check that Drip Route is still running, then try again.')}};
+$('retry').onclick=()=>location.reload();
+const POSE={
+'Standing':{},
+'Relaxed':{Lout:12,Lfwd:4,Lbend:14,Lroll:20,Rout:12,Rfwd:4,Rbend:14,Rroll:20,Llegout:4,Rlegout:4},
+'Hands on hips':{Lout:42,Lfwd:-14,Lbend:100,Lroll:55,Rout:42,Rfwd:-14,Rbend:100,Rroll:55,Llegout:7,Rlegout:7},
+'Walk':{lean:3,twist:-6,Lout:9,Lfwd:26,Lbend:28,Rout:9,Rfwd:-24,Rbend:16,Llegfwd:-18,Lknee:14,Rlegfwd:22,Rknee:6},
+'Wave':{tilt:6,Lout:12,Lbend:14,Rout:85,Rbend:100,Rroll:-90,Llegout:4,Rlegout:4},
+'Flex':{nod:-4,Lout:88,Lbend:115,Lroll:-90,Rout:88,Rbend:115,Rroll:-90,Llegout:9,Rlegout:9},
+'Arms out':{Lout:88,Rout:88,Llegout:6,Rlegout:6},
+'Sit':{lean:4,Lout:12,Lfwd:32,Lbend:48,Rout:12,Rfwd:32,Rbend:48,Llegout:6,Llegfwd:86,Lknee:86,Rlegout:6,Rlegfwd:86,Rknee:86}};
+const PS=[['turn','Head turn',-70,70],['nod','Head nod',-40,40],['tilt','Head tilt',-35,35],['lean','Lean',-30,60],['twist','Twist',-50,50],['side','Side bend',-35,35],['Lout','Left arm out',0,170],['Lfwd','Left arm forward',-50,170],['Lbend','Left elbow',0,140],['Lroll','Left forearm turn',-120,120],['Rout','Right arm out',0,170],['Rfwd','Right arm forward',-50,170],['Rbend','Right elbow',0,140],['Rroll','Right forearm turn',-120,120],['Llegout','Left leg out',-10,70],['Llegfwd','Left leg forward',-40,110],['Lknee','Left knee',0,130],['Rlegout','Right leg out',-10,70],['Rlegfwd','Right leg forward',-40,110],['Rknee','Right knee',0,130]];
+const drawPose=()=>{const p=poseOf(S.who);$('pp').innerHTML=[...new Set([...Object.keys(STANCE[S.who]||{}),...Object.keys(POSE),'As exported'])].map(n=>`<button data-pose="${n}" aria-pressed="${p.name===n}">${n==='As exported'?'Rest pose':n}</button>`).join('');$('ps').innerHTML=PS.map(([k,t,a,b])=>`<label class="sl">${t}<input type="range" data-pk="${k}" min="${a}" max="${b}" value="${p[k]||0}"></label>`).join('')};
+$('pp').onclick=e=>{const n=e.target.dataset.pose;if(!n)return;S.pose[S.who]=gameP(S.who,n)||(POSE[n]?{on:1,name:n,...POSE[n]}:{name:n});store();drawPose();[...$('pp').children].find(b=>b.dataset.pose===n)?.focus();ask('applyPose',S.pose[S.who])};
+$('ps').oninput=e=>{const k=e.target.dataset.pk;if(!k)return;const p={...poseOf(S.who)};if(!p.on||p.clip)Object.assign(p,{on:1,...POSE[p.name]||POSE.Relaxed});delete p.clip;p[k]=+e.target.value;p.name='Custom';S.pose[S.who]=p;ask('applyPose',p)};
+$('ps').onchange=()=>{store();drawPose()};
+{const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,put=()=>{const on=S.alive??!calm;$('alive').checked=on;ask('setAlive',on)};$('alive').onchange=e=>{S.alive=e.target.checked;put();store()};put();
+ for(const k of ['swing','breeze','jewel','cloth']){const on=S[k]??!calm;$(k).checked=on;ask('setHair',{[k]:on});$(k).onchange=e=>{S[k]=e.target.checked;ask('setHair',{[k]:S[k]});store()}}}
+$('gspin').onclick=()=>{const on=$('gspin').getAttribute('aria-pressed')!=='true';$('gspin').setAttribute('aria-pressed',on);ask('spin',on)};
+{const h=document.documentElement,b=$('dark'),put=()=>{const on='dark' in h.dataset;const t=b.lastElementChild.textContent=on?'Light mode':'Dark mode';b.setAttribute('aria-label',t)};put();
+b.onclick=()=>{'dark' in h.dataset?delete h.dataset.dark:h.dataset.dark='';try{localStorage.setItem('drip-dark','dark' in h.dataset?'1':'0')}catch(e){}put()}}
+if(S.look!==2){S.look=2;delete S.light;delete S.set}
+{const L=S.light={mode:'day',turn:0,shadow:true,...S.light},put=()=>{$('lmode').value=L.mode;$('lturn').value=L.turn;$('lshade').checked=L.shadow;ask('setLight',L)};
+ $('lmode').onchange=e=>{L.mode=e.target.value;put();store()};$('lturn').oninput=e=>{L.turn=+e.target.value;ask('setLight',L)};$('lturn').onchange=store;$('lshade').onchange=e=>{L.shadow=e.target.checked;put();store()};put()}
+{const COL=[['Coral','#e8a08c'],['Seafoam','#a6d3cb'],['Butter','#efd694'],['Sky','#a9c7de'],['Flamingo','#e3829c'],['Palm','#4f7a66'],['White','#eeedea'],['Grey','#a7abad'],['Navy','#2c3850']],B=S.set={kind:'bay',colour:COL[0][1],...S.set};let url='';
+ const put=async()=>{$('bkind').value=B.kind;const own=B.kind==='own';$('bcols').hidden=own||B.kind==='bay';$('bpic').hidden=!own;$('bcols').innerHTML=COL.map(([n,c])=>`<button data-c="${c}" aria-label="${n}" title="${n}" aria-pressed="${B.colour===c}"><i style="background:${c}"></i></button>`).join('');if(!window.GameView)return;ask('setBackdrop',B);const b=own&&await GameView.ownPicture();if(url)URL.revokeObjectURL(url);url=b?URL.createObjectURL(b):'';document.querySelector('.view').style.backgroundImage=url&&B.kind==='own'?`url(${url})`:''};
+ $('bkind').onchange=e=>{B.kind=e.target.value;put();store()};$('bcols').onclick=e=>{const b=e.target.closest('[data-c]');if(b){B.colour=b.dataset.c;put();store()}};$('bpic').onclick=()=>$('bfile').click();$('bfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{await GameView.keepPicture(f)}catch(x){return say('That picture could not be saved.')}put()};put()}
+$('gphoto').onclick=async()=>{const b=$('gphoto');b.disabled=true;try{const a2=$('g3').clientWidth/$('g3').clientHeight,c=await GameView.photo(SIDE?Math.round(2000*Math.min(1.5,Math.max(1,a2))):1600,2000);if(!c)return say('Wait for the clothes to load, then try again.');const f=await new Promise(k=>c.toBlob(k,'image/jpeg',.94)),a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=`drip-route-${SIDE?'side-by-side':S.who==='J'?'jason':'lucia'}-${new Date().toISOString().slice(0,19).replace(/[T:]/g,'-')}.jpg`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3);say('Photo saved to your downloads.')}finally{b.disabled=false}};
+$('gfull').onclick=()=>ask('focus','');
+$('gback').onclick=()=>{const b=$('gback').textContent.trim()==='See back';ask('look',b?'back':'front');backText(b?'See front':'See back')};
+const tune=e=>{const d=e.target.dataset;if(!d.sk)return false;const f=S.fit[S.who][fk(get(d.id))];if(f)f.o=+e.target.value;return true};
+let tuning;$('items').oninput=e=>{if(e.target.type==='range'&&tune(e)){clearTimeout(tuning);tuning=setTimeout(()=>{store();drawGame()},120)}};
+$('items').onchange=e=>{const st=e.target.dataset.style,wy=e.target.dataset.way;if(st)return wear(st,+e.target.value);if(wy)return edit(()=>{fitOf(get(wy)).v=+e.target.value});const k=e.target.dataset.link;if(k==null)return;const id=choices().get(e.target.value);if(id){delete e.target.dataset.link;link(k,id)}};
+$('q').oninput=$('max').onchange=drawRack;$('ftype').onchange=e=>{FIL.type=e.target.value;drawRack()};$('fcol').onchange=e=>{FIL.col=e.target.value;drawRack()};$('fsrc').onchange=e=>{const v=e.target.value;FIL.shop=v[0]==='@'?v.slice(1):'';FIL.src=FIL.shop?'':v;if(!FIL.shop)FIL.all=false;drawRack()};$('tot').onclick=()=>go('list');$('looksgo').onclick=()=>go('saved');$('up').onclick=()=>{const b=document.querySelector('.bar1 [aria-current]:not([hidden])')||$('home');home(()=>b.focus({preventScroll:true}))};$('home').onclick=()=>home(()=>{});$('skip').onclick=()=>home(()=>$('items').querySelector('button')?.focus());
+{const w=document.querySelector('.wear');$('wopen').onclick=()=>$('wopen').setAttribute('aria-expanded',w.classList.toggle('open'))}
+document.addEventListener('toggle',e=>{const x=e.target;if(x.open&&x.matches?.('.tools .menu')&&matchMedia('(max-width:1499px)').matches){document.querySelector('.wear').classList.remove('open');$('wopen').setAttribute('aria-expanded',false)}if(x.open&&x.matches?.('.pop details'))x.scrollIntoView({block:'nearest'});else if(SIDE&&ROOMY.matches&&x.matches?.('.tools .menu'))setTimeout(()=>ask('focus',''),60)},true); // (both of the two stay in the narrower picture)
+// beside the person there is room to show every light and place at once
+const lists=()=>{for(const s of [$('lmode'),$('bkind')])s.size=ROOMY.matches?s.length:0};ROOMY.onchange=lists;lists();
+$('sav').firstElementChild.onclick=()=>setTimeout(()=>{if($('sav').open)$('lname').focus()});
+// the nearest category above or below in the same column; none when the list is one row
+const below=(l,t,n)=>{const a=t.getBoundingClientRect();return l.map(b=>[b,b.getBoundingClientRect()]).filter(([,r])=>n*(r.top-a.top)>4&&r.left<a.right-4&&r.right>a.left+4).sort((p,q)=>n*(p[1].top-q[1].top)||p[1].left-q[1].left)[0]?.[0]};
+// keys: / to search, Esc closes a menu, Ctrl+Z undoes, arrows walk the categories
+document.addEventListener('keydown',e=>{const t=e.target,m=document.querySelector('.menu[open]'),typing=/^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName),words=typing&&!t.matches('select,[type=range],[type=checkbox]');if(e.key==='Escape'){if(m){m.open=false;m.firstElementChild.focus()}}
+ else if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==='z'&&!words){e.preventDefault();(MSG.querySelector('[aria-keyshortcuts]')||$('undo')).click()}
+ else if(e.key==='/'&&!e.ctrlKey&&!typing){e.preventDefault();$('q').focus();$('q').select()}
+ else if(t===$('g3')&&!e.ctrlKey&&!e.altKey&&!e.metaKey){const m={ArrowLeft:[-.26,0,1],ArrowRight:[.26,0,1],ArrowUp:[0,-.12,1],ArrowDown:[0,.12,1],'+':[0,0,.85],'=':[0,0,.85],'-':[0,0,1.18],_:[0,0,1.18]}[e.key];if(m)ask('turn',...m);else if(e.key==='0')$('gfull').click();else return;e.preventDefault()}
+ else if(t.closest?.('#slots')){const l=[...$('slots').querySelectorAll('button')].filter(x=>x.offsetParent),n={ArrowDown:1,ArrowRight:1,ArrowUp:-1,ArrowLeft:-1}[e.key],row=/^Arrow(Up|Down)$/.test(e.key)&&below(l,t,n),x=row||(e.key==='Home'?l[0]:e.key==='End'?l.at(-1):n&&l[(l.indexOf(t)+n+l.length)%l.length]);if(x){e.preventDefault();x.focus()}}
+ else if(t.parentNode===$('pp')){const x={ArrowDown:t.nextSibling,ArrowRight:t.nextSibling,ArrowUp:t.previousSibling,ArrowLeft:t.previousSibling}[e.key];if(x){e.preventDefault();x.focus()}}});
+$('lname').onkeydown=e=>{if(e.key==='Enter')$('save').click()};
+
+$('fclear').onclick=()=>{wipe();drawRack();ROOMY.matches?$('q').focus():toShelf()};
+$('qclear').onclick=()=>{$('q').value='';drawRack();$('q').focus()};
+$('stops').onchange=e=>{const k=e.target.dataset.got;if(e.target.checked)S.got[k]=1;else delete S.got[k];store();drawList();[...document.querySelectorAll('[data-got]')].find(x=>x.dataset.got===k)?.focus()};
+$('copy').onclick=async()=>{const t=totals();if(!t.n)return say('Nothing to copy yet.');const s=`${S.who==='J'?'Jason':'Lucia'} outfit, ${t.t}\n`+route().map(([a,x,ar])=>`\n${a}${ar[0]?' ('+ar.join(', ')+')':''}\n`+x.map(o=>`- ${o.i.name}${o.i.whole?': '+o.i.note:o.i.est?'':' ('+o.c[0]+')'}, ${o.i.store}, ${o.i.whole&&!o.i.lo?'Free':price(o.i)}`).join('\n')).join('\n');try{if(navigator.clipboard)await navigator.clipboard.writeText(s);else{const x=document.createElement('textarea');x.value=s;x.style.cssText='position:fixed;top:0;opacity:0';document.body.append(x);x.select();const ok=document.execCommand('copy');x.remove();if(!ok)throw 0}say('List copied.')}catch(e){say('Copying was blocked by the browser.')}};
+// the outfit on one picture: the person left, the receipt right. Two canvas pixels to one of the page's
+const artOf=async({i,f,c},ink)=>{const load=u=>new Promise(r=>{const m=new Image;m.onload=()=>r(m);m.onerror=()=>r(null);m.src=u}),svg=(k,x)=>{const b=VB[k]||VB.bot,[,,w,h]=b.split(' ');return load('data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${b}" width="${w*3}" height="${h*3}"><defs>${$('sh').outerHTML}</defs>${x}</svg>`))};
+ if(!i.game)return VB[i.slot]&&G2[i.shape]?{m:await svg(i.slot,piece(i,c[1],S.who))}:{dot:c[1]};if(!i.disk)return{m:await load(i.thumb)};
+ const id=picOf(i,f),u=TH.get(id)||await ask('thumbOf',id).catch(()=>null),m=u&&await load(u);if(m){TH.set(id,u);return{m}}
+ return SIL[i.slot]?{dim:.16,m:await svg(i.slot,G2[SIL[i.slot]](ink,body('J')).replace(/<path[^>]*url\(#sh\)[^>]*>/g,''))}:{}};
+const cardPic=async()=>{const css=getComputedStyle(document.documentElement),v=k=>css.getPropertyValue('--'+k).trim(),[surface,raised,line,ink,soft,tile,skin,words,figures]=['surface','raised','line','ink','soft','tile','skin','words','figures'].map(v),font=(w,s,f=words)=>`${w} ${s}px ${f}`;
+ await Promise.all([font(400,30),font(600,30),font(700,30),font(600,30,figures)].map(f=>document.fonts.load(f)));
+ // from here to the photo nothing waits, so the list and the person are the same outfit
+ const cv=document.createElement('canvas'),g=cv.getContext('2d'),t=totals(),flat=f=>JSON.stringify(Object.entries(f).sort()),name=S.looks.find(l=>l.who===S.who&&flat(tidy(l.fit))===flat(S.fit[S.who]))?.name;
+ const at=new Map(route().flatMap(([a,x])=>x.map(o=>[o.i.id,a]))),rowOf=(o,set)=>{const{i,c}=o,a=at.get(i.id),shop=set||i.hid?'':free(a)?c[6]:i.shop?a:i.store,off=!i.game;
+  return{o,n:i.name,s:[i.est||i.pick||c[0]==='One design'?'':c[0],shop,off?'not in the picture':''].filter(Boolean).join(', ').replace(/^./,x=>x.toUpperCase()),p:set?'In the set':i.hid?'Owned':i.inset?'In the outfit':free(i.store)?'Free':i.lo==null?'No price':price(i)}};
+ const rows=buys().sort((a,b)=>!!b.i.whole-!!a.i.whole||TOE.indexOf(a.i.slot)-TOE.indexOf(b.i.slot)).flatMap(o=>o.i.whole?[{n:o.i.name,s:'Sold as one, '+at.get(o.i.id),p:o.i.lo?price(o.i):'Free'},...o.i.bits.map(x=>rowOf(x,1))]:[rowOf(o)]);
+ const wrap=(s,f,w,max)=>{g.font=f;const out=[''];for(const x of s.split(/\s+/)){const l=(out.at(-1)+' '+x).trim();if(g.measureText(l).width<=w||!out.at(-1))out[out.length-1]=l;else out.push(x)}
+  const cut=out.length>max;if(cut)out.length=max;return out.map((l,n)=>{const more=cut&&n===max-1;if(!more&&g.measureText(l).width<=w)return l;while(l&&g.measureText(l+'…').width>w)l=l.slice(0,-1);return l.trimEnd()+'…'})};
+ const W=784,k=rows.length>9?.82:1,TH_=104*k,big=30*k,sm=24*k,gap=22*k,word=p=>/^[^$F]/.test(p),pf=p=>word(p)?font(400,sm):font(600,big,figures);
+ const head=wrap(name||`${who()}'s outfit`,font(700,64),W,2);let y=64+head.length*66+60;
+ for(const r of rows){g.font=pf(r.p);r.w=g.measureText(r.p).width;const w=W-r.w-28-(r.o?TH_+gap:0);r.nl=wrap(r.n,font(600,big),w,2);r.sl=r.s?wrap(r.s,font(400,sm),w,2):[];r.t=r.nl.length*big*1.2+r.sl.length*sm*1.3;r.h=Math.max(r.o?TH_:0,r.t)+24*k;r.y=y;y+=r.h}
+ const end=y,note=t.miss&&t.miss<t.n?`${t.miss} without a known price`:'',slip=end+(note?176:140),H=Math.round(Math.max(1440,slip+170)),P=Math.max(960,Math.round(H/2)),X=P+88;
+ const shot=GameView.photo(P,H,true),art=rows.map(r=>r.o&&artOf(r.o,ink)),photo=await shot;if(!photo)return null;
+ cv.width=P+960;cv.height=H;const put=(s,x,y,f,c,al='left')=>{g.font=f;g.fillStyle=c;g.textAlign=al;g.fillText(s,x,y)};
+ g.fillStyle=raised;g.fillRect(0,0,cv.width,H);g.drawImage(photo,0,0);
+ g.fillStyle=surface;g.beginPath();g.moveTo(P+40,0);g.lineTo(P+40,slip);for(let x=P+40;x<P+920;x+=22){g.lineTo(x+11,slip+12);g.lineTo(x+22,slip)}g.lineTo(P+920,0);g.fill();
+ g.textBaseline='alphabetic';g.letterSpacing='-1.5px';head.forEach((l,n)=>put(l,X,112+n*66,font(700,64),ink));g.letterSpacing='0px';put(`${name?who()+', ':''}${t.n} piece${t.n===1?'':'s'}`,X,64+head.length*66+24,font(400,28),soft);
+ for(const[n,r]of rows.entries()){const mid=r.y+r.h/2;g.fillStyle=line;g.fillRect(X,r.y,W,2);let x=X;
+  if(r.o){const a=await art[n],top=mid-TH_/2;x+=TH_+gap;g.save();g.beginPath();g.rect(X,top,TH_,TH_);g.clip();g.fillStyle=r.o.i.skin?skin:tile;g.fillRect(X,top,TH_,TH_);
+   if(a.dot){g.fillStyle=a.dot;g.beginPath();g.arc(X+TH_/2,mid,TH_*.23,0,7);g.fill()}
+   else if(a.m){const s=TH_*(a.dim?.7:1)/Math.max(a.m.width,a.m.height),w=a.m.width*s,h=a.m.height*s;g.globalAlpha=a.dim||1;g.drawImage(a.m,X+(TH_-w)/2,mid-h/2,w,h)}g.restore()}
+  let b=mid-r.t/2;for(const l of r.nl){put(l,x,b+big*.92,font(600,big),ink);b+=big*1.2}for(const l of r.sl){put(l,x,b+sm*.98,font(400,sm),soft);b+=sm*1.3}
+  put(r.p,X+W,mid+(word(r.p)?sm:big)*.34,pf(r.p),word(r.p)?soft:ink,'right')}
+ g.fillStyle=ink;g.fillRect(X,end,W,2);const none=t.miss===t.n,sum=none?'No prices yet':t.t;put('Total',X,end+80,font(700,36),ink);let s=60;for(;s>30;s-=2){g.font=none?font(700,s):font(600,s,figures);if(g.measureText(sum).width<W-130)break}put(sum,X+W,end+80,g.font,ink,'right');if(note)put(note,X+W,end+122,font(400,24),soft,'right');
+ put('Drip Route',X,H-76,font(600,28),ink);put('Fan project, not affiliated with Rockstar Games',X,H-42,font(400,20),soft);return cv};
+let carding=false;$('card').onclick=async()=>{if(carding)return;const wait='Wait for the clothes to load, then try again.';if(!mineG().length||bare()||document.querySelector('.view').classList.contains('busy'))return say(wait);carding=true;say('Making the card…');clearTimeout(hush);
+ try{const c=await cardPic();if(!c)return say(wait);const f=await new Promise(k=>c.toBlob(k,'image/png')),a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=`drip-route-card-${who().toLowerCase()}-${new Date().toISOString().slice(0,19).replace(/[T:]/g,'-')}.png`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3);say('Card saved to your downloads.')}
+ catch(e){console.error(e);say('The card could not be made. Try again.')}finally{carding=false}};
+$('save').onclick=async()=>{const w=S.who,f=JSON.parse(JSON.stringify(S.fit[w]));if(!Object.keys(f).length)return say('Put something on first.');const pic=mineG().length?await GameView.photo(240,320,true).then(c=>c?.toDataURL('image/jpeg',.8),()=>''):'';const l={pic,name:$('lname').value.trim()||'Look '+(S.looks.length+1),who:w,fit:f};mark(lookKey(l),false);S.looks.unshift(l);$('lname').value='';$('sav').open=false;$('sav').firstElementChild.focus();const ok=store();drawLooks();ok?say(`Saved "${l.name}".`,'See looks',()=>go('saved')):say('This browser has no room left to remember that look.')};
+$('a-shape').innerHTML=SHAPES.map(s=>`<option value="${s[0]}">${s[2]}</option>`).join('');
+$('add').onsubmit=e=>{e.preventDefault();const v=i=>$(i).value.trim(),s=SHAPES.find(x=>x[0]===v('a-shape')),p=v('a-price')===''?null:+v('a-price');if(!v('a-name')||!v('a-store')||!v('a-area'))return;const it={id:'m'+Date.now(),slot:s[1],shape:s[0],name:v('a-name'),store:v('a-store'),areas:[v('a-area')],lo:p,hi:p,who:S.who,cols:[['Your color',v('a-color')]],note:'Added by you',mine:1};S.mine.push(it);buildGP();e.target.reset();wear(it.id,0);home(()=>{reveal(it.slot,it.id);[...$('items').querySelectorAll('.pic')].find(x=>x.dataset.tog===it.id)?.focus({preventScroll:true})});say(`Added "${it.name}" to the closet. ${who()} is wearing it.`)};
+// outfits the shops sell as one. Pieces, colours, way of wearing and price: the game's own shop lists. Names: the game's texts, gta.wiki, Dexerto and MeowDB
+// name, who, shop, price, game items from the inside out (item:way of wearing), their names
+const SETS=[
+["Nifty Threads Ensemble","J","Nifty Threads",55,"024fa33c,0d7bed20,b27298ff","Winged Lightning T-Shirt, Baggy Board Shorts, Thick Strap Sandals"],
+["Bargain World Ensemble","L","Bargain World",52,"18cd978d,daf6ac13,19d7304d,aa4393dc,61b23f6e","Thin Strap Cropped Tank, Cuffed Denim Shorts, Wedge Buckle Thong Sandals, Butterfly Shades, Hawaiian Shirt"],
+["Ferruccio Tucci Finery","J","Ferruccio Tucci",2899,"51a9c1be,386c5e27,2a37402b:Closed · Open Collar · Tucked · Rolled Sleeves,9519b992","Suit Pants, Wingtip Brogues, Slim Fit Long Sleeve Shirt, Fitted Suit Jacket"],
+["Nola Finery","L","Nola",4249,"e6756d72,5d6a4f8c,644087ce","Plain Bikini Briefs, Single Slit Mini Dress, Knee High Leather Boots"],
+["Nifty Threads Ensemble","L","Nifty Threads",47,"54c57c17,4451ffb4,722872d6","Retro Canvas Slip-Ons, Drawstring Track Shorts, Retro Island Crop Top"],
+["Bargain World Ensemble","J","Bargain World",49,"321aa4ad,55202a2a,abfccb87,538d39bd","Stain-Effect Vintage T-Shirt, Pocket Utility Cargos, Cushioned High Tops, Hawaiian Shirt"],
+["Ferruccio Tucci Finery","L","Ferruccio Tucci",3099,"e6756d72,6df76a12,92d3d2bd","Plain Bikini Briefs, Strapless Mini Dress, Ankle Strap Stilettos"],
+["Nola Finery","J","Nola",2229,"c6d127e8,d3b2c802,dea658c2:Tucked,20393279","Loose Linen Pants, Eris Rise Low, Fitted Tank, Hawaiian Shirt"],
+["Bargain World Threads","J","Bargain World",44,"73aa7ba5,310a1c54,a3ef04e0","Liquid Wilson T-Shirt, Shabby Slim Fit Jeans, Retro Canvas Low Tops"],
+["Hamlet Thrift Ensemble","J","Hamlet Thrift",109,"2d74ab41:Rolled Sleeves,6dda00e0,f77ee14a,52c41b2b:Open","Slim Crew Neck T-Shirt, Utility Pants, Eris Strife 90, Short Sleeve Shirt"],
+["Hamlet Thrift Ensemble","L","Hamlet Thrift",113,"54f84586,045cc76a,063cb46b","Slim Fit Tank, Short Cutoffs, Stitch Detail Cowboy Boots"],
+["Aline's Thrift Ensemble","J","Aline's Thrift Store",159,"72f93049,64f1c9cd,8cde9f61,cad9c458","Slim Crew Neck T-Shirt, Pocket Utility Cargos, Basketball Low Tops, Flying Bravo Baseball Jacket"],
+["Aline's Thrift Ensemble","L","Aline's Thrift Store",125,"01338471,71b642c8,078fd908","Cross Strap Bikini Top, Vintage Popper Joggers, Eris Strife 90"],
+["Dr Froogal Ensemble","J","Dr Froogal",254,"1ea20d9c,a482045f,c0883152,f58dd995:Open · Rolled / 3/4 Sleeves","Vintage Evacuator T-Shirt, Slim Classic Cargos, Weathered Canvas High Tops, Twin Pocket Plaid Shirt"],
+["Dr Froogal Ensemble","L","Dr Froogal",180,"617ad17b,f53b2587,2561d313","I Love Latinas Crop Top, Lightweight Cargos, Eris High Tops"],
+["MID Apparel","J","MID",144,"a9efb61a,16f9c03a,35e0e108,1cd3f55f","Deviant Graphic Top, Flat Pocket Cotton Cargos, Canvas Low Tops, Plain Sports Socks"],
+["MID Apparel","L","MID",159,"9c7afc34,9bbd5171,96f7f21d,5555e524","Boned Corset, Utility Cargos, MID Canvas High Tops, Long Sleeve Shrug"],
+["Slinger Apparel","J","Slinger",320,"1bee720d,0119a2f3,a363d2c6,3ed7ec28:Half-Open · Rolled / 3/4 Sleeves","Slim Fit Jeans, Ankle Cushion Logger Boots, Slinger Embroidered Tank, Twin Pocket Denim Shirt"],
+["Slinger Apparel","L","Slinger",359,"fbc14c6e,df8dae75,b22b5d81,e07ed10b","Denim Racerback Bra Top, Baggy Jeans, Double Thick Strap Sandals, Cropped Denim Jacket"],
+["This/That Apparel","J","This / That",420,"b0c39bab,fab4ec5a,f4aff404","Loose Linen Pants, Penny Loafers, Long Sleeve Cuban Shirt"],
+["This/That Apparel","L","This / That",377,"1f413023,876c20c0,4a32f6d0","Studded Wide Leg Jeans, One Shoulder Ruched Top, Thick Cross Strap Sandals"],
+["Stock 305 Fit","J","Stock 305",1400,"7beb37b4,48f189d4,da233d76,33b8ad09","Regular Fit Jeans, Eris Rise Low, Crome Boxy T-Shirt, Wide Collar Trucker Jacket"],
+["Stock 305 Fit","L","Stock 305",1600,"e6756d72,1bf9d808,3e552e34","Plain Bikini Briefs, Peep Toe Stilettos, Backless Halterneck Mini Dress"],
+["Suburban Fit","L","Suburban",310,"5f75d918,f8e57c47,4816a7bf,12510f45","Bigness Bra Top, High Waisted Denim Shorts, Eris Rook 1 High, Plain Sports Socks"],
+["De'Luge Beachwear","J","De'Luge Swimwear",975,"3637fdd4,84ee7e8b,78c86a02","Rib Knit Tank, Drawstring Chinos, Cutout Thick Strap Sandals"],
+["De'Luge Swimwear","L","De'Luge Swimwear",775,"28377222,28cd25e2,c7008a77,d6c83341","String Thong Bikini Bottoms, Underwire Clasped Bikini Top, Fitted Mini Skirt, Skinny Thong Flip Flops"],
+["Big Shots Workwear","J","Big Shots",59,"d7c83d79,8bce12e0,d4d246b1","Hinterland Logo T-Shirt, Slim Fit Cargos, Ankle Cushion Logger Boots"],
+["Big Shots Tactical Gear","J","Big Shots",96,"1915b216,0284d4c7,af37ac21,1a65c1c9","Kneepad Utility Cargos, Lightweight Tactical Boots, Basic Jersey T-Shirt, Earn Stripes Cap"],
+["Big Shots Tactical Gear","L","Big Shots",87,"e1cd9fb3,994568c1:Tucked,f4f941c2,2c620efa","Army Cap, Scoop Neck Tank, Lightweight Tactical Boots, Large Pocket Cargos"],
+["Alpha Sports Gear","J","Alpha Sports",160,"947f6bed,b735a898,fc380aac","Heat Classics T-Shirt, Heat Classic Track Shorts, Heat Cushioned Runners"],
+["Alpha Sports Gear","L","Alpha Sports",360,"7b81bd21,2861bc0e:Open,9ba3b5b5","Thin Cross Strap Romper, Heat Zipped Hoodie, Modern Classic High Tops"],
+["Eris Basics Gear","J","Eris",135,"18342160,fe95e8c4,fb01506e","Eris Basics Regular Tank, Eris Basics Track Pants, Eris Basics Slides"],
+["Eris Basics Gear","L","Eris",140,"6ab9230d,e003a771","Eris Basics Unitard, Eris Basics Slides"],
+["Eris Fitness Gear","J","Eris",465,"2a8b7f69,afa93e24,5fe979fd,4e23e0cb","Eris Elite Long Sleeve Top, Eris Elite Leggings, Eris Basics Track Shorts, Eris Strife 360 Elite"],
+["Eris Fitness Gear","L","Eris",265,"5eb0078f,72e4d70b,555fbaa7,5fb55f08","Skimpy Hike Bikini Bottoms, Eris Basics Cross Strap Bra, Eris Basics Cuffed Sweatpants, Eris Rook 1 High"],
+["Eris Elite Gear","J","Eris",340,"0691474e,e3520c51,8aef46d1,1cd3f55f,d2ba9108","Eris Elite Track Shorts, Eris Strife 360, Eris Basics Ringer Tank, Plain Sports Socks, Eris Elite Windbreaker Jacket"],
+["Eris Elite Gear","L","Eris",455,"ec27a5ec,47829bd4","Eris Elite Unitard, Eris Strife 360 Elite"],
+["Eris Narcos Merch","J","Eris",325,"7dfeecf4,2546d5d7,a1778775,1cd3f55f","Vice City Narcos Jersey, Eris Elite Shorts, Eris Strife 360 Basics, Plain Sports Socks"],
+["Eris Manatees Merch","L","Eris",325,"de507221,733d559a,6deb7b70,12510f45","Vice City Manatees Jersey, Eris Basics Shorts, Eris Rook 1 High Origins, Plain Sports Socks"],
+["Narcos Challenge Merch","J","Eris",0,"c28b7e26,a90cdd65,4ce70e1d,1cd3f55f","Eris x VC Narcos High Tops, Vice City Narcos Shorts, Baller 68 Jersey, Plain Sports Socks"],
+["Narcos Challenge Merch","L","Eris",0,"d17e3a94,d1f29af7,e92be115","Vice City Narcos High Tops, Vice City Narcos Shorts, Baller 68 Jersey"],
+["Wrath Football Merch","J","Endzone",415,"ecae0cb1,d6382577,d209675c","Liberty City Wrath Track Pants, Eris Rook 1 High, Barnett 85 Jersey"],
+["Corkers Baseball Merch","L","Endzone",415,"7c21d194,ab51fb35,4e90bcbf,12510f45,2cbdc5d9","Square Scoop Sports Bra, Side Stripe Track Shorts, Eris Rook 1 High, Plain Sports Socks, Los Santos Corkers Jersey"],
+["Suburban Fit","J","Suburban",289,"2bce640e,1cd3f55f,366ff567,cb5314ac","Flat Pocket Cotton Cargos, Plain Sports Socks, Thick Band Slides, Bigness Pullover Hoodie"],
+["Motocross Gear", "L", "Thrillbilly Mud Club Merch Stall", 460, "f951bdd0,b777ac7c,3c0b95d5,6ef3077f", "Motocross Pants, Motocross Boots, Motocross Jersey, Motocross Chest Guard"],
+["Motocross Gear", "J", "Thrillbilly Mud Club Merch Stall", 460, "12c94970,f4a482a5,76151f48,c07229a3", "Motocross Pants, Motocross Boots, Motocross Jersey, Motocross Chest Guard"]
+];
+const KEEP=['hair','beard','make','tat','pierce','nail','toe','teeth','neck','wrist','brace','ring','ear'];
+const bitsOf=(n,no=[])=>{const[,w,,,ids,names]=SETS[n],label=names.split(', ');return ids.split(',').flatMap((x,k)=>{const[it,way]=x.split(':'),col=ITEM.get(w+it),i=col&&GP.find(g=>g.who===w&&g.cols.includes(col));if(!i){no.push(label[k]);return[]}
+  const v=way?col[2].findIndex(y=>y[0].replace(/ *\([^)]*\)$/,'')===way):0;return[[i,{id:i.id,c:i.cols.indexOf(col),...(v>0?{v}:{})}]]})};
+const wearSet=n=>{const[name,w]=SETS[n];if(!BOOK)return;
+ const no=[],got=bitsOf(n,no),at={focus:o=>$('items').querySelector(`[data-set="${n}"]`)?.focus(o)}; // (the card is drawn anew meanwhile)
+ if(setOn(n)){edit(()=>{const f=S.fit[w];for(const[i]of got){const x=fitOf(i);for(const k in f)if(f[k]===x)delete f[k]}});return undoable(`Took off "${name}".`,at)}
+ if(!got.length)return say('None of the pieces of this outfit are in the closet.');
+ edit(()=>{S.who=w;const f={};for(const k in S.fit[w])if(KEEP.includes(k.split(':')[0]))f[k]=S.fit[w][k];for(const[i,x]of got){if(f[i.slot])f[i.slot+':'+f[i.slot].id]=f[i.slot];f[i.slot]=x}S.fit[w]=f});
+ undoable(`${who()} is wearing "${name}".${no.length?` Not in the closet: ${no.join(', ')}.`:''}`,at)};
+// an outfit's pieces laid out: the rest of its button's tag, and the pictures
+const layOf=n=>{const[name,,,cost]=SETS[n],big=['full','out','top'],p=BOOK?bitsOf(n).sort((a,b)=>(big.indexOf(a[0].slot)+9)%9-(big.indexOf(b[0].slot)+9)%9).slice(0,5):[];p.splice(1,9,...p.slice(1).sort((a,b)=>TOE.indexOf(a[0].slot)-TOE.indexOf(b[0].slot)));
+ return`style="--n:${Math.max(1,(p.length||3)-1)}" data-set="${n}" aria-label="Wear ${esc(name)}, ${cost?money(cost):'free'}">${p.length?p.map(([i,f])=>`<img data-pic="${esc(picOf(i,f))}" alt="">`).join(''):['top','bot','shoe'].map(ph).join('')}`};
+$('src').innerHTML=[['Item names and prices: gta6-runtime-hashes','github.com/shyncf-source/gta6-runtime-hashes'],['GTA Wiki clothing lists (CC BY-NC-SA 3.0)','gta.wiki/w/Clothing_in_GTA_VI'],['AllThings.How Jason hair and beards','allthings.how/gta-6-haircuts-beards-au-courant-prices/'],['AllThings.How Lucia hair and makeup','allthings.how/gta-6-lucia-hairstyles-pearl-house-salon/'],['AllThings.How tattoos','allthings.how/gta-6-tattoo-list-prices/'],['MeowDB','meowdb.com/gta6/clothes'],['Game8','game8.co/games/GTA-6/archives/637324'],['Viced','viced.gg/style'],['GTA 6 Guides','gta6guides.cc/stores/ferruccio-tucci/'],['GTA6Gang','gta6gang.com/wiki/clothing.html'],['TheGamesWiki','thegameswiki.com/gta6/wiki/clothing-stores'],['Paradrew','paradrew.com/en/gta-6/businesses/clothing-stores/'],['Dexerto','www.dexerto.com/wikis/gta-6/businesses/clothing-stores/slinger/'],['GameSpot','www.gamespot.com/articles/gta-6-outfits-jason-lucia-other-characters/'],['AllThings.How','allthings.how/gta-6-jewelry-for-jason/'],['GTA Six Map','www.gtasixmap.com/guides/jewelry-stores'],['cut.pro','cut.pro/en/blog/gta-6-tattoo-parlors-locations-prices-2026'],['GTA 6 Easy Guide','gta6easyguide.com/guides/gta-6-tattoo-parlors-guide'],['GTA 6 Guides piercings','gta6guides.cc/stores/black-spot-tattoo/'],['AllThings.How makeup','allthings.how/gta-6-lucia-hairstyles-pearl-house-salon/']].map(s=>`<a href="https://${s[1]}">${s[0]}</a>`).join('');
+addEventListener('claude:export',e=>e.detail.setRows('#items',all().map(i=>({Item:i.name,Type:slotName(i.slot),Store:i.store,Area:i.areas.join(', '),Price:price(i),Character:{J:'Jason',L:'Lucia',B:'Not confirmed'}[i.who],Notes:i.note}))));
+const F=['q','max','lname','a-name','a-store','a-area','a-shape','a-price','a-color'],hot=self.claude?.hot;
+hot?.snapshot?.(()=>({f:F.map(i=>$(i).value)}));
+const start=d=>{d?.f?.forEach((v,n)=>{$(F[n]).value=v});draw()};
+draw();hot?.ready?hot.ready(start):0;
+// opened as a file, the page cannot fetch its clothes: go to the running site, and take what was saved here along
+if(location.protocol==='file:'){const site='http://localhost:8770/';fetch(site,{mode:'no-cors'}).then(()=>{const all=JSON.stringify(S),slim=JSON.stringify({...S,looks:S.looks.map(l=>({...l,pic:''}))}),t=[all,slim].map(encodeURIComponent).find(x=>x.length<1.9e6);location.replace(site+(t&&(S.looks.length||Object.keys(S.got).length)?'#moved='+t:''))},()=>stuck('Start Drip Route first','Double-click "Drip Route" in the project folder. This page then opens by itself.'))}
+else if(window.GameView){ask('init',$('g3')).catch(e=>stuck('3D could not start',String(e&&e.message||e)));ask('recall',S.who,signOf);openCloset();document.addEventListener('pointerover',e=>{const b=e.target.closest?.('[data-tog]');if(b){const i=get(b.dataset.tog);if(i?.disk)ask('warm',pidOf(i,{c:+b.dataset.c||0}))}},{passive:true})}
+else stuck("The 3D view didn't load",'Reload the page to try again.')
+}
+</script></body></html>
