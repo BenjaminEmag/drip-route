@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path'), os = require('os'), { spawn, execFile } = require('child_process');
 const F = fs.promises, home = path.join(__dirname, '..'), KEEP = path.join(home, 'drip-route.json'), GAME = 'packs.rpf', EXE = 'gta6-extract.exe';
 // The one release of the extractor that is fetched, and what its file must be
-const FROM = 'https://github.com/BenjaminEmag/gta6-extractor/releases/download/v0.1.0/gta6-extract-v0.1.0-windows-x64.zip', SUM = '7cb6c7be2faa4f4d454a8610ac39f3779cd35267179147187c169ec3bab198c4';
+const FROM = 'https://github.com/BenjaminEmag/gta6-extractor/releases/download/v0.2.0/gta6-extract-v0.2.0-windows-x64.zip', SUM = 'ac20f5c173f6b1c7e386fc870679b5c081ebbedc302dbda73fc6253779233e57';
 const is = (p, kind) => F.stat(p).then(s => kind === 'dir' ? s.isDirectory() : s.isFile(), () => false);
 let kept = {}; try { kept = JSON.parse(fs.readFileSync(KEEP, 'utf8')); } catch {}
 const keep = o => { kept = { ...kept, ...o }; return F.writeFile(KEEP, JSON.stringify(kept, null, 1)); };
